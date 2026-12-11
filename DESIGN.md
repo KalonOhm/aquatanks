@@ -17,11 +17,186 @@ Aquatanks is a place to record home aquariums and what lives in them.
 ### Planned / open work
 
 - **Photos of stocked species.** Tank photos, galleries and avatars are done (Active Storage, see CLAUDE.md). Still to come: the owner's own photos of a stocked species, attached to its `aquarium_species` entry. Gallery captions would be a small addition.
+- **Visual redesign and the features planned with it.** See [Redesign roadmap](#redesign-roadmap) below (planned Dec 2026, nothing built yet).
 
 Possible next steps that follow naturally from the data, but aren't committed to:
 
 - Work out the tank's live-plants flag from the plants stocked in it.
 - Scrape the brackish invertebrate and plant lists (see Sources below). They have no tables (checked Nov 2026), so this would need a separate bullet-list parser rather than new `SpeciesScraper::PAGES` entries.
+
+## Redesign roadmap
+
+Planned in Dec 2026; nothing here is built yet. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
+
+### Order of work
+
+Each step includes its phone layout.
+
+1. **Design system** (below), with a dev-only style-guide page that shows every component in light and dark, plus the new nav (desktop top bar and phone tab bar).
+2. **Tank page**, with the tank `name` and setup date columns, the stocking meter and planned stock.
+3. Species page, species catalog (with favourites and "Add to tank"), users' tank pages, profile settings with themes, guest home with global search.
+4. **Logbook**: entries, reminders, charts, tank stages and cycling mode; CSV import after that.
+5. Logged-in dashboard, once the logbook exists.
+
+### Look: "Deep sea"
+
+- **Colours:** navy and cyan. Light mode has a pale blue-grey page (`#eef4fb`), white cards and a sky-blue primary (`#0369a1`); dark mode has a deep navy page (`#06101f`), navy cards (`#0c1a30`) and a cyan primary (`#22d3ee`). Coral (`#e8604c`) is kept for favourites.
+- **Type:** Inter for text; Fraunces (serif) for page titles, section headings, empty-state headings, and scientific names in italic. Fonts are served from the app's own assets like Inter is today, not from Google Fonts, in keeping with "no external services at runtime".
+- **Water types have fixed colours on every page and in every theme:** freshwater sky blue, brackish amber, saltwater indigo.
+- **Tanks without a photo** show a soft water-tinted panel (a gradient or a ripple/reflection line, coloured by water type) instead of the clipart.
+
+### Design system
+
+- **Tokens as CSS variables.** Colours are defined once per theme as variables (`--color-primary`, `--color-surface`, `--color-border`, `--color-muted`, …) under `:root` and `.dark`, and `tailwind.config.js` maps them to class names (`bg-surface`, `text-primary`). Most `dark:` variants go away, and a theme is one block of variables.
+- **Components** in `@layer components` (later perhaps ERB partials or helpers):
+  - Actions: `btn` with `primary` / `secondary` / `ghost` / `danger`, sizes `sm` / `md`, icon buttons, a "⋯" menu for less-used actions.
+  - Forms: inputs and selects via `@tailwindcss/forms`, toggle switches instead of checkboxes, segmented controls (theme, units, Stock / Plan), a file drop zone, field + hint + error.
+  - Display: card, stat, badge (water, category, private), avatar, list row, empty state, skeleton.
+  - Page chrome: page header (left-aligned title, subtitle and actions), breadcrumb, tabs, pagination, flash/toast, alert, a styled confirm dialog in place of the browser's.
+- **Rules:** one primary button per view; long lists use rows, and only things you browse get cards; one content width (`max-w-7xl`) for nav and pages; icons from one SVG set (Lucide or Heroicons inline, which works with importmap) instead of emoji. These replace the button and card class strings in CLAUDE.md once built.
+
+### Themes
+
+- Several built-in themes (Deep sea is the default; Reef, Planted and Blackwater were also sketched), each with a light and a dark set of variables under `[data-theme="…"]`. Users pick one in Profile → Appearance.
+- **Visitors see the owner's theme** on the owner's tanks page and tank pages: the content area is wrapped in the owner's `data-theme`, while the nav stays in the visitor's theme. The visitor's light/dark setting still decides the mode. A visitor preference, "Show other users' themes", turns it off.
+- **Custom themes:** the user picks about three seed colours (primary, accent, base tint) and a heading font from a short list; the rest, light and dark, are derived from those. The editor checks contrast and won't save unreadable combinations. Seeds are stored as JSON on the user, and every value is validated as `#rrggbb` before it's written into an inline `<style>`, so a theme can't inject CSS.
+
+### Features planned with the redesign
+
+- **Tank name.** A `name` column on aquariums, shown as the tank page title and on cards instead of "Kalon's Aquarium".
+- **Setup date.** A `set_up_on` date plus a precision (`day`, `month` or `year`), because people often remember only "spring 2023". The new-tank form fills in today; owners of existing tanks change it, or leave it blank. It's never in the future (that's a planned tank). It's separate from `created_at`, which records when the tank was added to the app. It decides whether cycling mode is offered (set up within about the last 6 weeks), and the logbook starts with a "Tank set up" entry on that date.
+- **Tank stages:** Planning → Cycling → Established.
+  - A **planned tank** has no setup date yet. It has a size and water type, and planned stock with the stocking meter, so someone can plan a whole setup ("29 gal brackish puffer tank") before buying anything.
+  - **Cycling** tracks the nitrogen cycle (fishless cycling included) with guidance, and holds the planned stock until the cycle is done.
+  - The stage is shown as a badge and on dashboard cards.
+  - The guiding example is a by-the-book saltwater setup: cycling over several weeks, then stocking slowly over a couple of months. For that, planned stock wants an order (for example, clean-up crew first, then one fish at a time), and possibly quarantine tracking for new arrivals.
+- **Stocking meter and size warnings.** Shown on the tank page, with planned stock as a second, lighter segment ("72% with plan"). Always based on each species' **adult (maximum) size**, never its current size.
+  - **Inches of fish per gallon, by water type:**
+
+    | Water | Rule | Note |
+    |---|---|---|
+    | Freshwater | 1 in per 1 gal | the classic rule |
+    | Brackish | 1 in per 3 gal | the middle of the "1 in per 2–5 gal" range, between freshwater and saltwater |
+    | Saltwater | 1 in per 5 gal | reef-tank figure, used for all saltwater tanks |
+
+  - **Capacity** in inches = `volume ÷ gallons per inch`, adjusted slightly for filter type and live plants.
+  - **Load** = the sum of `count × adult length in inches × category factor`. The category factor is 1 for fish and amphibians, a small fraction for shrimp, snails and other small invertebrates, and 0 for plants.
+  - **Large-bodied fish:** the plain inch rule understates them, because waste grows with body mass (roughly length cubed). One 10″ fish makes far more waste than ten 1″ fish. So inches above about 4–6″ should count extra; the exact weighting is still to be tuned. With it, the familiar rule holds for small fish and doesn't flatter big ones.
+  - **Placeholder numbers to tune** against a few tanks known to be well stocked:
+    - **Big fish:** over 4″, count `length × length ÷ 4`, so 6″ counts as 9″ and 10″ as 25″.
+    - **Small fish (optional):** under about 2″, count ×0.75, because the inch rule is strict on small schooling fish.
+    - **Adjustments:** live plants ×1.1; canister or sump ×1.1; sponge or no filter ×0.9; small invertebrates ×0.2.
+    - **Bands:** Light under 50%, Moderate 50–80%, Heavy 80–100%, Overstocked over 100%.
+
+    A fully mass-based version (`length^2.5`) was considered and set aside: its numbers mean nothing to users, and it treats big fish far more harshly than any rule of thumb.
+  - **Display:** bands (Light / Moderate / Heavy / Overstocked) labelled as a rough guide, with the rule and the adjustments explained in the FAQ.
+  - Needs a numeric `adult_length_cm` parsed from the scraped size text at seed time (most sizes are "33 cm (13.0 in)" pairs); species that can't be parsed are left out of the meter and say so.
+  - "Outgrows this tank" warning: the freshwater fish lists have a "Tank size" column the scraper skips today; capture it as a minimum tank size. Optional tank dimensions (L×W×H) would also allow a length check and could fill in the volume.
+- **Planned stock (a "maybe-board").** Species a user is considering for a tank, shown as dashed rows under the stock and counted in the meter's planned segment. "Add to tank" asks whether to add to the stock or the plan, and a planned row has "Move to stock".
+- **"Add to tank" from the species page and catalog,** not only from inside a tank.
+- **Tanks keeping a species.** The species page lists public tanks that stock it.
+- **"Often kept with."** The species page lists the species that most often share a public tank with this one, worked out from `aquarium_species` alone.
+- **"Fits my tanks" filter** on the catalog: only species whose water matches at least one of the user's tanks, and (once minimum tank sizes are captured) that won't outgrow it.
+- **Global search in the nav** across species and tanks (reusing `Species.search`), so the home page can search directly.
+- **Favourites.** A starfish button on species, tanks and users; one polymorphic `favorites` table; a Favourites page with Species / Tanks / People tabs and a "Starred" filter on the catalog and tank lists. The count on a tank doubles as a like count.
+- **Public profile extras.** A short bio shown under the name on a user's page, and Privacy settings for whether their Favourites and Activity tabs are visible to others.
+- **Logbook.** One dated timeline per tank holding:
+  - water tests, with charts. Supported at launch:
+    - every tank: pH, ammonia, nitrite, nitrate, temperature, GH, KH, phosphate
+    - brackish and saltwater tanks: salinity / specific gravity
+    - saltwater (reef) tanks: alkalinity, calcium, magnesium
+
+    The log sheet offers the tests that suit the tank's water type, then remembers which ones the user actually runs. Still to research: what dedicated reef-keeping methods and apps (for example, the Reef Moonshiners approach) track beyond these, such as trace elements, dosing logs and lab (ICP) test results.
+  - maintenance (water changes, filter cleaning, dosing)
+  - stock changes (adds, deaths, restocks; today's count-0 entries become dated events)
+  - photos and notes.
+
+  Reminders are recurring tasks ("water change every 7 days") that create due items. To stand out from existing parameter apps:
+  - events are marked on the charts, so a nitrate spike sits next to "added 10 rummynose"
+  - test results are checked against the stocked species' needs
+  - a guided cycling mode for new tanks
+  - fast logging from the dashboard
+  - public tanks can share their logbook.
+
+  Entries can be **backdated**, and a later **CSV import** of old water tests (and perhaps stock history) lets people bring a notebook or another app's data, so the charts show the tank's real history from the day it was set up. That matters most to the data-minded keepers most likely to try a new tracker. Count changes from the stock list's −/+ buttons are **merged per species per day** into one entry ("Otocinclus: 2 → 0") rather than one entry per tap. A tank's logbook is private unless the owner turns on a separate "Public logbook" switch next to Public (off by default).
+- **Dashboard** (the home page when signed in): see [Page layouts](#page-layouts).
+
+### Page layouts
+
+- **Tank page.** Each tab has its own URL (`/aquariums/:id/stock`, `/logbook`, `/photos`; Overview is the tank's own URL), and tabs load in a Turbo Frame so switching doesn't reload the whole page.
+  - **Header** (on every tab): a photo hero with the name, water, stage and privacy badges, and a line with the setup date ("Set up March 2025"). Owner actions: Log ▾ (the primary button), Edit, and a ⋯ menu with Delete and "Copy as new tank". Below it, a stats strip (volume, filter, substrate, plants, stocking band), and tabs with counts (Stock 7, Photos 23).
+  - **Overview:**
+    - the stocking meter with its breakdown (which species make up the load, planned stock hatched) and a "How it's worked out" link to the FAQ
+    - one Alerts card (test results, water mismatches, size warnings), replacing today's banner
+    - the latest test with "Log test", reminders with when each is next due, recent logbook entries, and a photo strip.
+  - **Stock:**
+    - the add search with a Stock/Plan toggle (same Stimulus controller)
+    - rows grouped by category, each group header with totals ("Fish · 4 species, 28 animals")
+    - planned rows dashed, with a note and "Move to stock" (which logs a dated entry)
+    - died-out species (count 0) in a collapsed "Died out" section with Restock, instead of greyed rows mixed in with the living ones.
+  - **Logbook:**
+    - filter chips by entry type
+    - a chart with a parameter switcher and range (30 days / 90 days / 1 year), events marked on it, and a band where values are too high for the stock
+    - the timeline grouped by day, with cause-and-effect captions ("Moved from plan · stocking 58% → 72%").
+  - **Photos:** today's gallery as a full-width grid with drag-and-drop upload, and "Set as main photo" and Delete on hover. Photos added with a logbook entry carry its date and caption.
+  - **Visitors** see no Log, Edit, add search, steppers or reminders. The star is their main action, the hero shows the owner's avatar and name, the content uses the owner's theme, and the Logbook tab appears only if the tank's logbook is public.
+  - **Description:** an optional short `description` column (a sentence or two in the owner's words, such as the look they're going for or the tank's story). It's shown under the name next to the setup date, and shortened on tank cards.
+- **Species page:** field-guide layout, a large image beside the names, badges, facts and source; "Add to tank" (pick stock or plan and a tank, with a preview of the stocking meter); starfish; "Kept in N tanks" and "Often kept with".
+- **Species catalog:** a sticky filter bar with chips (category, water, starred, fits my tanks), grid or list view, picture-first cards with a water badge, a starfish and a quick-add.
+- **A user's tanks** (`users#show`): a profile header (avatar, name, bio, counts, starfish) above tabs for Tanks · Activity · Favourites, in the owner's theme. Tank cards show their stocking band.
+- **Profile** (`users#edit`): a settings layout with Account · Appearance · Preferences · Privacy sections.
+- **Guest home:** a hero with the global search, featured public tanks, and browse-by-category links.
+- **Dashboard** (the home page when signed in). What needs doing today comes first, then how each tank is doing. Top to bottom:
+  1. **Greeting and summary** ("3 tanks · 2 tasks due · 1 water alert"). The one primary button, **Log ▾**, opens water test, water change, maintenance, stock change or note; New tank is secondary.
+  2. **Needs attention:** one list of overdue and due-today reminders plus alerts from the latest tests (for example "Nitrate 40 ppm: high for cardinal tetras"). Each row has its own action (Done, Snooze, Log test, Open log), so routine upkeep happens without leaving the page. When nothing is due it shrinks to one "All caught up" line instead of disappearing, so the layout doesn't jump.
+  3. **Your tanks:** status cards rather than showcase cards. Each has the stocking band, the latest test values coloured against what that tank's stock tolerates, the time since the last water change, and an "Overdue" badge when a reminder is late. Three columns up to about six tanks; beyond that a compact list, with "All tanks" for the full grid.
+     - A tank in **cycling mode** gets its own card: ammonia → nitrite → nitrate progress, plain-language guidance, and the planned stock waiting for the cycle to finish.
+  4. **Logbook chart:** one parameter over 30 days, with water changes and stock changes marked on it and a shaded band where the value is too high for the stock.
+  5. **Planned stock** across all tanks, with the stocking meter preview and a hint from the logbook ("wait for nitrate to drop").
+  6. **From your favourites:** a short feed of activity from starred people and tanks.
+
+  On phones see [Mobile](#mobile). A new user with no tanks sees an empty state instead: "Start your first tank", a link to the cycling explainer, and featured public tanks from the guest home.
+
+  Decisions:
+  - **The chart** shows whichever parameter is most out of balance. A dropdown switches it to the one the user cares most about tracking, and that choice is remembered.
+  - **Reminders** are worked out when a page loads ("due" = last done + interval), so no background jobs are needed. Emailed reminders would need a mailer and a job runner, as noted under preferences.
+  - **Test types:** see the Logbook entry under [Features](#features-planned-with-the-redesign).
+- **Nav:** search, Tanks, Species, Favourites, and an avatar menu (Profile, Theme, Logout), at the same width as the content. On phones it becomes a bottom tab bar (see [Mobile](#mobile)).
+
+### Mobile
+
+Every page above has a phone layout (below the `md` breakpoint); tablets and up use the desktop layouts. The general rule: sidebars stack into one column, and popovers become bottom sheets.
+
+- **Navigation.**
+  - Signed-in users get a bottom tab bar: Home · Explore · **+ Log** · Favourites · Me. It replaces today's hamburger and full-screen black menu.
+  - **+ Log** is the raised centre button. It opens the log sheet for the tank on screen, or asks which tank.
+  - **Explore** holds the species catalog and All Tanks behind a Species / Tanks toggle.
+  - **Me** is the user's own tanks page, with Settings and Log out.
+  - Guests get no tab bar, only a top bar with Log in / Sign up; the home page keeps search up front.
+- **Tank page.** The photo header shrinks to a top bar (back arrow, tank name, ⋯) on scroll, the tabs stick under it, and the stats strip becomes a row of chips.
+- **Touch.**
+  - Tap targets are at least about 30–36px, the −/+ stepper included.
+  - Stock rows swipe to reveal "Move to plan" and "Remove"; the ⋯ menu still offers the same actions.
+  - Long or detailed things start collapsed: the stocking breakdown, and several alerts shown as one "2 alerts" card.
+- **Dashboard.**
+  - Order: Needs attention, tanks, chart, plan, feed.
+  - Needs-attention rows get a large tick button.
+  - Tanks become a sideways-scrolling row of cards.
+- **Catalog.** A list rather than a grid (thumbnail, names, water and size, starfish, quick-add). Chips scroll sideways, and a Filters chip opens a sheet with every filter.
+- **Log sheet.** The phone screen that most needs speed, since it's used standing at the tank:
+  - a type toggle (Test / Water change / Stock / Note)
+  - the user's usual tests two per row, with the numeric keypad (`inputmode="decimal"`)
+  - the date defaulting to now, tap to backdate
+  - one full-width Save button within thumb reach.
+- **Add sheet** (species page and catalog quick-add):
+  - a Stock / Plan toggle
+  - tanks as large radio choices with the meter change spelled out ("58% → 66%"); a cycling tank suggests adding to the plan instead, and a wrong-water tank is dimmed with the reason
+  - a large count stepper.
+- **Settings.** A list of the four sections, each opening its own screen with a back arrow.
+- **Other users' pages** keep the owner's theme for the content, with "Use my theme" beside the tabs; the top bar and tab bar stay in the visitor's theme.
+- **Installing.**
+  - The bottom bar needs safe-area padding (`env(safe-area-inset-bottom)`) so it clears phone home indicators.
+  - A small web app manifest (a PWA: name, icons, theme colour, `display: standalone`) lets people add Aquatanks to their home screen and open it like an app, which suits a logging tool. No service worker or offline mode is planned.
 
 ## Finding and adding species
 
@@ -55,7 +230,7 @@ The profile page also edits name, email and password (email and password changes
 
 ### Ideas for later preferences
 
-Time zone (for future maintenance logs), water-change/maintenance reminders (needs a mailer and background jobs), a profile display name/bio/avatar, default catalog sort, a compact list vs picture cards, a confirm-before-"−" toggle, and deleting your account (the route exists and the cleanup rules already cascade).
+Time zone (for future maintenance logs), emailed water-change/maintenance reminders (needs a mailer and background jobs), a display name, default catalog sort, a confirm-before-"−" toggle, and deleting your account (the route exists and the cleanup rules already cascade). Themes, a bio, grid vs list view and on-page reminders are now part of the [Redesign roadmap](#redesign-roadmap).
 
 ## Data model
 

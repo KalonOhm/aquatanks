@@ -1,6 +1,6 @@
 # Aquatanks 🐠
 
-Aquatanks is a Rails app for recording your aquariums and what lives in them. Describe a tank (size, water type, filter, plants, substrate), then stock it from a catalog of about 2200 aquarium fish, invertebrates, plants and amphibians scraped from Wikipedia. You can also browse the catalog and other people's tanks.
+Aquatanks is a Rails app for recording your aquariums and what lives in them. Describe a tank (size, water type, filter, plants, substrate), then stock it from a catalog of about 2500 aquarium fish, invertebrates, plants and amphibians scraped from Wikipedia. You can also browse the catalog and other people's tanks.
 
 Goals, the data model and how the scraper works are in [DESIGN.md](DESIGN.md).
 

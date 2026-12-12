@@ -1,9 +1,10 @@
 <% owner = current_user == @aquarium.user %>
 <% photos = @aquarium.gallery_photos.attachments %>
+<% sidebar = owner || photos.any? || (@stocking.known? && (@stocking.parts + @stocking.unmeasured).any?) %>
 <%= render layout: "tank", locals: { tab: :overview } do %>
-  <%= render "mismatch_alert" %>
+  <%= render "alerts" %>
 
-  <div class="grid grid-cols-1 items-start gap-5 <%= 'lg:grid-cols-3' if photos.any? || owner %>">
+  <div class="grid grid-cols-1 items-start gap-5 <%= 'lg:grid-cols-3' if sidebar %>">
     <section id="stock-summary" class="lg:col-span-2">
       <% if @stock_by_category.empty? %>
         <div class="empty">
@@ -32,6 +33,9 @@
       <% end %>
     </section>
 
+    <% if sidebar %>
+    <div class="space-y-5">
+    <%= render "stocking", breakdown: true %>
     <% if photos.any? || owner %>
       <section class="card p-4">
         <div class="flex items-baseline justify-between gap-4">
@@ -50,6 +54,8 @@
           <p class="mt-2 text-sm text-muted">Show off your setup, aquascape or favourite livestock.</p>
         <% end %>
       </section>
+    <% end %>
+    </div>
     <% end %>
   </div>
 <% end %>

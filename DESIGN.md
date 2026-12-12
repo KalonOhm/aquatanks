@@ -5,7 +5,7 @@
 Aquatanks is a place to record home aquariums and what lives in them.
 
 1. **Describe a tank.** Size in gallons, water type (freshwater, saltwater, brackish), filter style, live or artificial plants, substrate.
-2. **Stock it from a real species list.** Users pick from a catalog of about 2200 aquarium fish, invertebrates, plants and amphibians instead of typing names freehand, and record how many of each they keep.
+2. **Stock it from a real species list.** Users pick from a catalog of about 2500 aquarium fish, invertebrates, plants and amphibians instead of typing names freehand, and record how many of each they keep.
 3. **Browse.** Anyone can look through the species catalog and see everyone's tanks. Signed-in users manage their own tanks under "My Tanks".
 4. **Stay small.** Plain Rails with server-rendered views, Tailwind and SQLite. No JavaScript build step and no external services at runtime.
 
@@ -50,7 +50,7 @@ Logins last 30 days from the last visit in the apps.
 
 ## Redesign roadmap
 
-Planned in Dec 2026. The design system, the navigation and the tank page's layout are built; other pages still have the old look. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
+Planned in Dec 2026. The design system, the navigation and the tank page are built; other pages still have the old look. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
 
 ### Order of work
 
@@ -58,8 +58,7 @@ Each step includes its phone layout.
 
 1. **Design system** (below), with a dev-only style-guide page that shows every component in light and dark, plus the new nav (desktop top bar and phone tab bar). **Built in Dec 2026** at `/style-guide`; the new nav is live on every page, without Favourites, Log and Explore until those exist. Until then the phone tab bar is Home · Tanks · Species · Me.
 2. **Tank page.**
-   - **Built in Dec 2026:** Overview, Stock and Photos tabs, name, setup date, description, and the redesigned new/edit forms.
-   - **Next:** the stocking meter, size warnings and planned stock.
+   - **Built in Dec 2026:** Overview, Stock and Photos tabs, name, setup date, description, the redesigned new/edit forms, the stocking meter, size warnings and planned stock.
    - **Left for later:** "Copy as new tank", swiping stock rows, and the photo header shrinking to a small bar on phones (the tabs do stick to the top). Stages and the Logbook tab come with the logbook.
 3. Species page, species catalog (with favourites and "Add to tank"), users' tank pages, profile settings with themes, guest home with global search.
 4. **Logbook**: entries, reminders, charts, tank stages and cycling mode; CSV import after that.
@@ -106,20 +105,29 @@ Each step includes its phone layout.
     | Brackish | 1 in per 3 gal | the middle of the "1 in per 2–5 gal" range, between freshwater and saltwater |
     | Saltwater | 1 in per 5 gal | reef-tank figure, used for all saltwater tanks |
 
-  - **Capacity** in inches = `volume ÷ gallons per inch`, adjusted slightly for filter type and live plants.
-  - **Load** = the sum of `count × adult length in inches × category factor`. The category factor is 1 for fish and amphibians, a small fraction for shrimp, snails and other small invertebrates, and 0 for plants.
-  - **Large-bodied fish:** the plain inch rule understates them, because waste grows with body mass (roughly length cubed). One 10″ fish makes far more waste than ten 1″ fish. So inches above about 4–6″ should count extra; the exact weighting is still to be tuned. With it, the familiar rule holds for small fish and doesn't flatter big ones.
-  - **Placeholder numbers to tune** against a few tanks known to be well stocked:
-    - **Big fish:** over 4″, count `length × length ÷ 4`, so 6″ counts as 9″ and 10″ as 25″.
-    - **Small fish (optional):** under about 2″, count ×0.75, because the inch rule is strict on small schooling fish.
-    - **Adjustments:** live plants ×1.1; canister or sump ×1.1; sponge or no filter ×0.9; small invertebrates ×0.2.
-    - **Bands:** Light under 50%, Moderate 50–80%, Heavy 80–100%, Overstocked over 100%.
+  - **Built in Dec 2026** in `Stocking` ([stocking.rb](app/models/stocking.rb)), and explained to users in the FAQ (`#stocking`). Change the numbers in all three places.
+  - **Capacity** in inches = `volume ÷ gallons per inch`, then live plants ×1.1; canister or wet/dry filter ×1.1; sponge filter ×0.9.
+  - **Load** = the sum over living stock of `count × what one adult counts as`:
+    - Fish and amphibians from 2″: `length × length ÷ 4`, so 2″ counts as 1″, 4″ as 4″ and 10″ as 25″. Waste grows with body mass, so the plain inch rule understates big fish and overstates small ones.
+    - Under 2″: half the length (it meets the curve at 2″).
+    - Invertebrates: length × 0.2. Plants: 0.
+  - **Bands:** Light under 50%, Moderate 50–79%, Heavy 80–100%, Overstocked over 100%.
+  - **How it was tuned.** The first draft (plain inches from 2″ to 4″, ×0.75 below) rated ordinary small-fish tanks as overstocked, so small fish count for less now:
 
-    A fully mass-based version (`length^2.5`) was considered and set aside: its numbers mean nothing to users, and it treats big fish far more harshly than any rule of thumb.
-  - **Display:** bands (Light / Moderate / Heavy / Overstocked) labelled as a rough guide, with the rule and the adjustments explained in the FAQ.
-  - Needs a numeric `adult_length_cm` parsed from the scraped size text at seed time (most sizes are "33 cm (13.0 in)" pairs); species that can't be parsed are left out of the meter and say so.
-  - "Outgrows this tank" warning: the freshwater fish lists have a "Tank size" column the scraper skips today; capture it as a minimum tank size. Optional tank dimensions (L×W×H) would also allow a length check and could fill in the volume.
-- **Planned stock (a "maybe-board").** Species a user is considering for a tank, shown as dashed rows under the stock and counted in the meter's planned segment. "Add to tank" asks whether to add to the stock or the plan, and a planned row has "Move to stock".
+    | Tank | First draft | Now |
+    |---|---|---|
+    | 20 gal community | 101% | 66% |
+    | 10 gal neons and pygmy corydoras | 150% | 100% |
+    | 20 gal, deliberately crammed | 235% | 152% |
+    | 55 gal angelfish | 97% | 82% |
+    | 75 gal reef | 195% | 173% |
+
+    Saltwater still reads strict, because of the 1 in per 5 gal rule. `GALLONS_PER_INCH` is the one number to change if that proves too harsh.
+  - A fully mass-based version (`length^2.5`) was considered and set aside: its numbers mean nothing to users, and it treats big fish far more harshly than any rule of thumb.
+  - **Adult sizes:** `adult_length_cm` is the longest length in the size text (`Units.longest_cm`), read whenever a species is saved, custom ones included. Animals without one are left out of the meter, which names them.
+  - **"Likely too big for this tank"** (`Aquarium#outgrown_by?`, fish and amphibians). Wikipedia's "Tank size" column gives a minimum volume (`min_tank_gallons`), but only about 20 rows fill it in. For the rest, it warns when an adult is longer than a third of the tank, whose length is estimated from the volume by assuming it is twice as long as it is wide and high (20 gallons is about 26 inches).
+  - Later: optional tank dimensions (L×W×H) would replace that estimate and could fill in the volume.
+- **Planned stock (a "maybe-board").** Species a user is considering for a tank, shown as dashed rows under the stock and counted in the meter's planned segment. "Add to tank" asks whether to add to the stock or the plan, and a planned row has "Move to stock". **Built in Dec 2026** inside the tank page (table `planned_species`), with a count and a note per species. Visitors to a public tank see the plan too.
 - **"Add to tank" from the species page and catalog,** not only from inside a tank.
 - **Tanks keeping a species.** The species page lists public tanks that stock it.
 - **"Often kept with."** The species page lists the species that most often share a public tank with this one, worked out from `aquarium_species` alone.
@@ -263,13 +271,15 @@ Time zone (for future maintenance logs), emailed water-change/maintenance remind
 
 ```
 User 1──* Aquarium *──* Species 1──* SpeciesAlias
-                 └── aquarium_species (aquarium_id, species_id, count)
+                 ├── aquarium_species (aquarium_id, species_id, count)
+                 └── planned_species (aquarium_id, species_id, count, note)
 ```
 
 - A **Species** is an entry in the catalog, shared by everyone, not an individual animal or plant. It has a `category`: `fish`, `invertebrate`, `plant` or `amphibian`.
 - **Only a name is required.** A species needs a common name or a scientific name. Everything else (picture, size, remarks, water type) is optional, and pages show only the fields that are filled in. A missing or broken picture shows a placeholder image. A picture URL must be a well-formed http/https URL (protocol-relative `//...` is turned into https); it isn't fetched to check it, since there are no external requests at runtime.
 - A **SpeciesAlias** is another common name for a species. Wikipedia often gives several ("Black tetra, skirt tetra"); the first becomes `common_name` and the rest become aliases, so searching any of them finds the species.
 - A row in **aquarium_species** (model `AquariumSpecies`) says "this tank has *count* of this species". `count` can be 0: the species died out, but the tank keeps the entry so the owner remembers what to restock.
+- A row in **planned_species** says "the owner is considering *count* of this species". It's a separate table so that nothing about the living stock has to ask whether a row is real. Moving it to the stock adds its count to any entry already there.
 - **Nothing is left pointing at a deleted record.** Deleting a user deletes their tanks, deleting a tank deletes what's stocked in it, and deleting a species from the catalog removes it from every tank. Database foreign keys enforce the same links.
 - `Species.preferred_water` is one of `freshwater`, `brackish_water` or `saltwater`. For scraped species it records which Wikipedia list the species came from.
 
@@ -286,15 +296,15 @@ The catalog comes from Wikipedia, scraped once at setup by [db/seeds.rb](db/seed
 | [Freshwater aquarium fish](https://en.wikipedia.org/wiki/List_of_freshwater_aquarium_fish_species) | `freshwater` | `fish` | 1450 fish across these three |
 | [Brackish aquarium fish](https://en.wikipedia.org/wiki/List_of_brackish_aquarium_fish_species) | `brackish_water` | `fish` | |
 | [Marine aquarium fish](https://en.wikipedia.org/wiki/List_of_marine_aquarium_fish_species) | `saltwater` | `fish` | |
-| [Freshwater aquarium invertebrates](https://en.wikipedia.org/wiki/List_of_freshwater_aquarium_invertebrate_species) | `freshwater` | `invertebrate` | ~50 |
+| [Freshwater aquarium invertebrates](https://en.wikipedia.org/wiki/List_of_freshwater_aquarium_invertebrate_species) | `freshwater` | `invertebrate` | ~65 |
 | [Marine aquarium invertebrates](https://en.wikipedia.org/wiki/List_of_marine_aquarium_invertebrate_species) | `saltwater` | `invertebrate` | ~140 |
-| [Freshwater aquarium plants](https://en.wikipedia.org/wiki/List_of_freshwater_aquarium_plant_species) | `freshwater` | `plant` | ~340 |
+| [Freshwater aquarium plants](https://en.wikipedia.org/wiki/List_of_freshwater_aquarium_plant_species) | `freshwater` | `plant` | ~610 |
 | [Marine aquarium plants](https://en.wikipedia.org/wiki/List_of_marine_aquarium_plant_species) | `saltwater` | `plant` | ~135 (macroalgae, seagrass, mangroves) |
 | [Freshwater aquarium amphibians](https://en.wikipedia.org/wiki/List_of_freshwater_aquarium_amphibian_species) | `freshwater` | `amphibian` | ~100 |
 
 Not scraped: the [brackish invertebrate](https://en.wikipedia.org/wiki/List_of_brackish_aquarium_invertebrate_species) and [brackish plant](https://en.wikipedia.org/wiki/List_of_brackish_aquarium_plant_species) lists. They're short bullet lists (~35 entries in all, no pictures, many scientific names only) rather than tables, and their most useful entries (Amano shrimp, nerite snails) are already on the freshwater pages. Aquatic turtles were left out on purpose: they need land and basking areas, which a tank record doesn't describe.
 
-### What the pages look like (as of Nov 2026)
+### What the pages look like (as of Dec 2026)
 
 - Each page holds many tables, one per family or group.
 - Column names and order differ between pages, and sometimes between tables on the same page:
@@ -304,7 +314,7 @@ Not scraped: the [brackish invertebrate](https://en.wikipedia.org/wiki/List_of_b
   - Freshwater invertebrates, plants and amphibians: (Family,) Genus, Species, Common name, (Size, Care notes, Distribution, Status,) Commercial sources, Image. The Species column holds the full binomial.
 - Tables contain blank rows and family-name divider rows: a single cell spanning the table width.
 - The Genus/Species pages use `rowspan`: one Genus cell covers all the species rows below it.
-- Some freshwater plant rows list a whole genus in one Species cell as a bulleted list: "*Anubias afzelii* (Narrow-leafed anubias)", one per line. One cell runs its entries together with `*` instead.
+- Some freshwater plant rows list a whole genus in one Species cell: "*Anubias afzelii* (Narrow-leafed anubias)", one per line. These were bulleted lists until late 2026; now they're paragraphs, some with `*` between entries and a few with nothing at all.
 - Several common names in one cell are separated by commas, semicolons or "or". Slashes usually join half-names ("Adolfo's catfish/corydoras", "Regal / Hippo tang").
 - Empty cells are sometimes written as "none", "N/A" or "?". Missing pictures are sometimes the text "Needs quality image".
 - Image `src`s are protocol-relative (`//upload.wikimedia.org/...`) and carry tracking query parameters.
@@ -322,11 +332,12 @@ Not scraped: the [brackish invertebrate](https://en.wikipedia.org/wiki/List_of_b
    | `genus` | Genus (only used when the Species cell is blank or "?") |
    | `image_url` | Image, Picture, Photo |
    | `size` | Size, Max size, Max size (bell diameter), but not "Tank size" |
+   | `min_tank_gallons` | Tank size (freshwater fish only, and mostly empty) |
    | `other_remarks` | Remarks, Description, Notes, Care notes |
 
    A column a table doesn't have becomes `nil`.
 4. **Skip rows that don't fit.** A row is used only when it has one cell per header and isn't a single cell spanning the whole width. That drops blank rows and divider rows without special-casing them.
-5. **Split genus lists.** A Species cell containing a bulleted list becomes one species per entry: the text before the parentheses is the scientific name, the text inside is the common name(s). The row's picture shows only one of them, so these entries get no picture.
+5. **Split genus lists.** On the plant pages, a Species cell that repeats its genus becomes one species per entry, split wherever the genus comes round again, whatever the markup. In each entry, the text before the parentheses is the scientific name, the text inside is the common name(s). The row's picture shows only one of them, so these entries get no picture.
 6. **Split common names into aliases.** Commas, semicolons and " or " separate names, except inside parentheses ("Siamese fighting fish (sometimes Betta, esp. US)" stays whole). In genus lists only commas and semicolons do: there "or" joins two adjectives sharing a noun ("Crinkled or ruffled aponogeton"). The first name is `common_name`; the rest are saved as `SpeciesAlias` rows, minus any that just repeat the scientific name.
 7. **Clean the values.**
    - Remove footnote markers like `[12]`, `[a]` and `[citation needed]`, and collapse whitespace.
@@ -334,8 +345,8 @@ Not scraped: the [brackish invertebrate](https://en.wikipedia.org/wiki/List_of_b
    - Prefix image URLs with `https:` and strip the query string.
    - If a species has no common name, use its scientific name, so the dropdown never shows a blank entry.
    - Skip rows with neither name.
-   - Store sizes as the full text (`50 cm (19.5 in)`), because the formats vary too much to parse into numbers reliably.
-8. **Upsert, don't append.** Species are matched on `taxonomic_name` + `preferred_water` + `category` + `common_name` and updated in place, so re-running the seed refreshes the catalog without duplicating anything or breaking tanks that reference it. A species can appear once per water type (Guppy is in both the freshwater and brackish lists). Older seeds stored the whole multi-name cell as `common_name`, so a row is also matched on that, which lets those rows be split into aliases in place.
+   - Store sizes as the full text (`50 cm (19.5 in)`), exactly as written; the numeric `adult_length_cm` beside it is worked out from that.
+8. **Upsert, don't append.** Species are matched on `taxonomic_name` + `preferred_water` + `category` + `common_name` and updated in place, so re-running the seed refreshes the catalog without duplicating anything or breaking tanks that reference it. A species can appear once per water type (Guppy is in both the freshwater and brackish lists). Older seeds stored the whole multi-name cell as `common_name`, so a row is also matched on that, which lets those rows be split into aliases in place. A species that gains a common name, or loses the one it had, is matched on its scientific name, and keeps the common name it had.
 9. **Don't erase saved values.** A field that's blank on Wikipedia this time is left out of the update, so it doesn't wipe a value saved earlier. A species with no picture keeps `image_url` blank, and the view shows the placeholder.
 
 All writes happen in one transaction, so a failed run leaves the catalog unchanged.
@@ -346,5 +357,5 @@ All writes happen in one transaction, so a failed run leaves the catalog unchang
 - **A new column:** nothing to do, it's ignored.
 - **A new list page:** add it to `PAGES` with its water type and category.
 - **Fewer species than expected:** usually rows are being skipped by the cell-count check. Print a table's grid (`SpeciesScraper.grid(table)`) and compare row lengths with the header.
-- **Odd-looking names** (very long, or several names run together): usually a new cell layout, like the genus lists. Look for the longest `common_name`s after seeding.
+- **Odd-looking names** (very long, or several names run together): usually a new cell layout, like the genus lists. Look for the longest `common_name`s after seeding. Worth checking on a copy of the database first (`DATABASE_URL=sqlite3:tmp/copy.sqlite3`), since the seed never deletes species.
 - **Debugging:** load one page in `ruby bin/rails console`, then print each table's header row and the cell count per row. Wikipedia asks automated clients to send a descriptive User-Agent, which the scraper does.

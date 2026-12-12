@@ -1,0 +1,42 @@
+<%# The stocking meter (Stocking). breakdown: true lists what makes it up %>
+<% owner = current_user == @aquarium.user %>
+<% has_animals = (@stock_by_category.flat_map(&:last) + @planned).any? { |entry| entry.species.category != "plant" } %>
+<% if !@stocking.known? %>
+  <% if owner %>
+    <section class="card space-y-2 p-4">
+      <h2 class="section-title">Stocking</h2>
+      <p class="text-sm text-muted">Add the tank's volume and water type to see how full it is. <%= link_to "Edit tank", edit_aquarium_path(@aquarium), class: "link" %></p>
+    </section>
+  <% end %>
+<% elsif has_animals %>
+  <section class="card space-y-3 p-4" id="stocking">
+    <div class="flex items-center justify-between gap-4"><h2 class="section-title">Stocking</h2><%= stocking_badge @stocking.band if @stocking.parts.any? %></div>
+    <% if @stocking.parts.any? %>
+    <%= stocking_meter @stocking %>
+    <p class="text-sm">
+      <strong class="font-semibold"><%= @stocking.percent %>%</strong> now<% if @stocking.percent_with_plan > @stocking.percent %>,
+      <strong class="font-semibold"><%= @stocking.percent_with_plan %>%</strong> with the plan<% end %>
+    </p>
+    <% end %>
+
+    <% if breakdown && @stocking.parts.any? %>
+      <dl class="space-y-1.5 border-t border-line pt-3 text-sm">
+        <% @stocking.parts.first(6).each do |part| %>
+          <div class="flex justify-between gap-4">
+            <dt class="min-w-0 truncate"><%= part.count %> <%= species_name(part.species) %><% if part.planned %> <span class="text-muted">(planned)</span><% end %></dt>
+            <dd class="tabular-nums text-muted"><%= part.percent < 1 ? "under 1" : part.percent.round %>%</dd>
+          </div>
+        <% end %>
+        <% rest = @stocking.parts.drop(6) %>
+        <% if rest.any? %>
+          <div class="flex justify-between gap-4"><dt><%= rest.size %> more</dt><dd class="tabular-nums text-muted"><%= rest.sum(&:percent).round %>%</dd></div>
+        <% end %>
+      </dl>
+    <% end %>
+
+    <% if @stocking.unmeasured.any? %>
+      <p class="text-sm text-muted">Not counted, as the catalog has no size for them: <%= @stocking.unmeasured.map { |species| species_name(species) }.to_sentence %>.</p>
+    <% end %>
+    <p class="text-sm text-muted">A rough guide, based on adult sizes. <%= link_to "How it's worked out", faq_path(anchor: "stocking"), class: "link" %></p>
+  </section>
+<% end %>

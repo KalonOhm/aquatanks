@@ -154,6 +154,8 @@
   .card { @apply rounded-xl border border-line bg-surface text-ink; }
   .stats { @apply grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none; }
   .stat { @apply bg-surface px-4 py-3; }
+  /* On phones (two columns) an odd one out fills its row */
+  .stat:last-child:nth-child(odd) { @apply max-sm:col-span-2; }
   .stat dt { @apply text-sm text-muted; }
   .stat dd { @apply mt-0.5 font-semibold text-ink; }
 

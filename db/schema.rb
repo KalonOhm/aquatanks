@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_190000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -65,6 +65,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_170000) do
     t.string "set_up_precision"
   end
 
+  create_table "planned_species", force: :cascade do |t|
+    t.integer "aquarium_id", null: false
+    t.integer "species_id", null: false
+    t.integer "count", default: 1, null: false
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["aquarium_id", "species_id"], name: "index_planned_species_on_aquarium_id_and_species_id", unique: true
+    t.index ["species_id"], name: "index_planned_species_on_species_id"
+  end
+
   create_table "species", force: :cascade do |t|
     t.string "common_name"
     t.string "taxonomic_name"
@@ -76,6 +87,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_170000) do
     t.string "preferred_water"
     t.string "category", default: "fish", null: false
     t.integer "user_id"
+    t.decimal "adult_length_cm", precision: 7, scale: 1
+    t.decimal "min_tank_gallons", precision: 8, scale: 1
     t.index ["category"], name: "index_species_on_category"
     t.index ["user_id"], name: "index_species_on_user_id"
   end
@@ -109,6 +122,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_170000) do
   add_foreign_key "aquarium_species", "aquariums"
   add_foreign_key "aquarium_species", "species"
   add_foreign_key "aquariums", "users"
+  add_foreign_key "planned_species", "aquariums"
+  add_foreign_key "planned_species", "species"
   add_foreign_key "species", "users"
   add_foreign_key "species_aliases", "species"
 end

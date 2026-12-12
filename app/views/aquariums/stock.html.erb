@@ -1,7 +1,9 @@
 <% owner = current_user == @aquarium.user %>
 <%= render layout: "tank", locals: { tab: :stock } do %>
   <%= render "add_species" if owner %>
-  <%= render "mismatch_alert" %>
+  <%= render "alerts" %>
+
+  <%= render "stocking", breakdown: false %>
 
   <% if @stock_by_category.empty? %>
     <div class="empty">
@@ -17,6 +19,16 @@
         <span class="text-sm text-muted"><%= stock_total(category, entries) %></span>
       </div>
       <div class="rows"><%= render entries, aquarium: @aquarium %></div>
+    </section>
+  <% end %>
+
+  <% if @planned.any? %>
+    <section class="card" id="plan">
+      <div class="flex items-baseline justify-between gap-4 border-b border-line px-4 py-3">
+        <h2 class="section-title">Planned</h2>
+        <span class="text-sm text-muted"><%= @planned.size %> species, not in the tank yet</span>
+      </div>
+      <div class="py-px"><%= render partial: "planned_species/planned_species", collection: @planned, locals: { aquarium: @aquarium } %></div>
     </section>
   <% end %>
 

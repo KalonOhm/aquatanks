@@ -121,7 +121,8 @@ class AquariumsController < ApplicationController
   end
 
   # Adds params[:count] of a species (the add form), or 1 when no count is sent (the + button).
-  # If that species is already in the tank, its existing entry's count goes up instead of
+  # list=plan adds to the tank's plan instead of its stock.
+  # If that species is already on that list, its existing entry's count goes up instead of
   # creating a duplicate entry.
   def add_species
     # The official catalog or the owner's own custom species, never someone else's
@@ -131,13 +132,15 @@ class AquariumsController < ApplicationController
       return redirect_to stock_aquarium_path(@aquarium), alert: "You can only add 1 or more."
     end
 
-    aquarium_species = @aquarium.aquarium_species.find_or_initialize_by(species: @species)
-    aquarium_species.count = aquarium_species.count.to_i + count
+    planning = params[:list] == "plan"
+    entry = (planning ? @aquarium.planned_species : @aquarium.aquarium_species).find_or_initialize_by(species: @species)
+    # (a new planned entry starts at 1, the column's default, so only a saved one counts)
+    entry.count = (entry.persisted? ? entry.count.to_i : 0) + count
 
-    if aquarium_species.save
-      redirect_to stock_aquarium_path(@aquarium), notice: "Added #{count} #{@species.common_name}."
+    if entry.save
+      redirect_to stock_aquarium_path(@aquarium), notice: "Added #{count} #{@species.common_name}#{' to the plan' if planning}."
     else
-      redirect_to stock_aquarium_path(@aquarium), alert: aquarium_species.errors.full_messages.to_sentence
+      redirect_to stock_aquarium_path(@aquarium), alert: entry.errors.full_messages.to_sentence
     end
   end
 
@@ -167,7 +170,7 @@ class AquariumsController < ApplicationController
 
     # What's in the tank, for the tabs' counts as well as their content.
     # @stock_by_category: [[category, [living entries sorted by name]], ...] in Species::CATEGORIES order.
-    # @died_out: entries at 0, kept so the owner can restock.
+    # @died_out: entries at 0, kept so the owner can restock. @planned: what's being considered.
     def load_stock
       living, @died_out = @aquarium.aquarium_species.includes(species: :user)
         .sort_by { |entry| helpers.species_name(entry.species).downcase }
@@ -176,6 +179,9 @@ class AquariumsController < ApplicationController
         .sort_by { |category, _| Species::CATEGORIES.index(category) }
       # Living stock whose preferred water isn't the tank's
       @mismatched = living.reject { |entry| @aquarium.suits?(entry.species) }
+      @outgrowing = living.select { |entry| @aquarium.outgrown_by?(entry.species) }
+      @planned = @aquarium.planned_species.includes(species: :user).order(:created_at).to_a
+      @stocking = Stocking.new(@aquarium, stocked: living, planned: @planned)
     end
 
     # Only allow a list of trusted parameters through.

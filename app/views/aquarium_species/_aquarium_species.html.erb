@@ -2,19 +2,7 @@
 <% species = aquarium_species.species %>
 <% count = aquarium_species.count %>
 <div class="row max-sm:flex-wrap" id="<%= dom_id(aquarium_species) %>">
-  <%= species_image_tag species, loading: "lazy", class: "h-12 w-16 flex-none rounded-lg object-cover #{'opacity-60 grayscale' if count.zero?}" %>
-  <div class="min-w-0 flex-1">
-    <p class="flex flex-wrap items-center gap-x-2">
-      <%= link_to species_name(species), species, class: "font-medium break-words hover:underline #{'scientific' if scientific_first?(species)}" %>
-      <% unless species.official? %><span class="badge">Custom</span><% end %>
-    </p>
-    <% if (other_name = species_other_name(species)) %>
-      <p class="truncate text-sm text-muted <%= 'scientific' unless scientific_first?(species) %>"><%= other_name %></p>
-    <% end %>
-    <% if count.positive? && !aquarium.suits?(species) %>
-      <p class="mt-0.5 flex gap-1.5 text-sm text-warning"><%= icon :alert, size: "mt-0.5 h-4 w-4" %>Prefers <%= species.preferred_water.humanize.downcase %>; this is a <%= aquarium.water_type.downcase %> tank.</p>
-    <% end %>
-  </div>
+  <%= render "aquarium_species/species", species: species, aquarium: aquarium, died_out: count.zero? %>
 
   <% if current_user == aquarium.user %>
     <%# On phones the controls get their own line, so names aren't squeezed %>

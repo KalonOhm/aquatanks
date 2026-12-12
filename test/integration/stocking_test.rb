@@ -14,7 +14,7 @@ class StockingTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to stock_aquarium_url(@tank)
     follow_redirect!
-    assert_equal ["Fish", "Plants"], css_select("h2").map(&:text)
+    assert_equal ["Stocking", "Fish", "Plants"], css_select("h2").map(&:text)
     assert_select "section", /Plants\s+1 species, 3 plants/
     assert_select ".stepper output", "3"
 
@@ -25,7 +25,7 @@ class StockingTest < ActionDispatch::IntegrationTest
   test "the add form searches with the tank's water type" do
     get stock_aquarium_url(@tank)
     assert_select "[data-controller='species-search'][data-species-search-water-value='freshwater']"
-    assert_select "input[type=submit][value='Add to tank'][disabled]"
+    assert_select "input[type=submit][value='Add'][disabled]"
   end
 
   test "a species at zero moves to Died out, and can be restocked" do

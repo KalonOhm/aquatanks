@@ -19,6 +19,7 @@ class Aquarium < ApplicationRecord
     variants: { thumb: [480, 360], full: { resize_to_limit: [1600, 1600] } }
   has_many :aquarium_species, dependent: :destroy
   has_many :species, through: :aquarium_species
+  has_many :planned_species, dependent: :destroy
 
   validates :name, length: { maximum: 60 }
   validates :description, length: { maximum: 280 }
@@ -40,6 +41,20 @@ class Aquarium < ApplicationRecord
   # side counts as suiting, so only a definite mismatch gets flagged.
   def suits?(species)
     species.preferred_water.blank? || species_water.blank? || species.preferred_water == species_water
+  end
+
+  # Whether a fish or amphibian will clearly get too big for this tank. Goes by the
+  # species' own minimum tank size when there is one. Otherwise its adult length may
+  # be up to a third of the tank's, guessed from the volume for a tank twice as long
+  # as it is wide and high. Like suits?, unknowns count as fine.
+  CUBIC_INCHES_PER_GALLON = 231
+  def outgrown_by?(species)
+    return false unless size&.positive? && species.category.in?(%w[fish amphibian])
+    return species.min_tank_gallons > size if species.min_tank_gallons
+    return false unless species.adult_length_cm
+
+    tank_inches = Math.cbrt(size.to_f * CUBIC_INCHES_PER_GALLON * 4)
+    species.adult_length_cm.to_f / Units::CM_PER_INCH > tank_inches / 3
   end
 
   def visible_to?(user)

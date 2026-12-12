@@ -37,6 +37,7 @@
 
   <% facts = { "Volume" => tank_volume(@aquarium), "Filter" => @aquarium.filter, "Substrate" => @aquarium.substrate,
                "Plants" => { true => "Live plants", false => "Artificial or none" }[@aquarium.plants] }.compact_blank %>
+  <% facts["Stocking"] = "#{StockingHelper::STOCKING_BANDS.fetch(@stocking.band).first}, #{@stocking.percent}%" if @stocking.parts.any? { |part| !part.planned } %>
   <% if facts.any? %>
     <dl class="stats">
       <% facts.each do |term, value| %><div class="stat"><dt><%= term %></dt><dd><%= value %></dd></div><% end %>

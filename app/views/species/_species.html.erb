@@ -16,6 +16,9 @@
     <% if species.size.present? %>
       <p class=" ">Size: <%= species_size(species) %></p>
     <% end %>
+    <% if species.min_tank_gallons %>
+      <p>Minimum tank: <%= volume_text(species.min_tank_gallons) %></p>
+    <% end %>
     <% if species.other_remarks.present? %>
       <p class=" "><%= species.other_remarks %></p>
     <% end %>

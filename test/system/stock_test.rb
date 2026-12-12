@@ -23,6 +23,27 @@ class StockTest < ApplicationSystemTestCase
     assert_selector "h2", text: "What lives here"
   end
 
+  test "planning a species, then moving it to the stock" do
+    visit stock_aquarium_url(@tank)
+    find("#list_plan", visible: :all).click # see-through, over its label
+    fill_in "Add a species", with: "java"
+    click_on "Java fern"
+    click_button "Add"
+    within("#plan") do
+      assert_text "Java fern"
+      click_button "Plan one more Java fern"
+      assert_selector "output", text: "2"
+      find("summary[aria-label='More actions for planned Java fern']").click
+      fill_in "Note", with: "For the back corner"
+      click_button "Save note"
+      assert_text "For the back corner"
+      click_button "Move Java fern to stock"
+    end
+    assert_no_selector "#plan"
+    assert_selector "h2", text: "Plants"
+    assert_equal 2, @tank.aquarium_species.find_by(species: species(:two)).count
+  end
+
   test "changing the count and removing a species" do
     visit stock_aquarium_url(@tank)
     name = species(:one).common_name

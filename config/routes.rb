@@ -20,6 +20,10 @@ Rails.application.routes.draw do
       post 'add_species'
       delete 'remove_species'
     end
+    # Species being considered for the tank (added through add_species with list=plan)
+    resources :planned_species, only: %i[ update destroy ] do
+      post 'stock', on: :member
+    end
   end
 
 

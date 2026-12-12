@@ -20,7 +20,12 @@
       <%= label_tag :count, "How many", class: "label" %>
       <%= number_field_tag :count, 1, min: 1, inputmode: "numeric", class: "input w-24" %>
     </div>
-    <%= submit_tag "Add to tank", disabled: true, class: "btn btn-primary", data: { species_search_target: "submit" } %>
+    <fieldset class="segmented">
+      <legend class="sr-only">Add to</legend>
+      <label><%= radio_button_tag :list, "stock", true %><span>Stock</span></label>
+      <label><%= radio_button_tag :list, "plan" %><span>Plan</span></label>
+    </fieldset>
+    <%= submit_tag "Add", disabled: true, class: "btn btn-primary", data: { species_search_target: "submit" } %>
   <% end %>
   <p class="hint mt-3">
     Not in the catalog? <%= link_to "Add a custom species", new_species_path(aquarium_id: @aquarium.id), class: "link" %>

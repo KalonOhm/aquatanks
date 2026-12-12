@@ -59,6 +59,29 @@
   </p>
 </section>
 
+<%# Keep in step with app/models/stocking.rb and Aquarium#outgrown_by? %>
+<section id="stocking" class="<%= card %> scroll-mt-4">
+  <h2 class="text-xl font-medium mb-2">How does the stocking meter work?</h2>
+  <p>
+    It's a rough guide based on the old "inch of fish per gallon" rule, using each species' adult size
+    rather than its size today. It can't see your filter upkeep, water changes or how well the fish get
+    along, so trust your water tests over it.
+  </p>
+  <ul class="list-disc ml-6 mt-2 space-y-1">
+    <li><strong>Room in the tank:</strong> one inch of fish per gallon in freshwater, per 3 gallons in brackish water and per 5 gallons in saltwater.
+      Live plants add 10%, and so does a canister or wet/dry filter. A sponge filter takes off 10%.</li>
+    <li><strong>Body size:</strong> long fish are much heavier, so from 2 inches up a fish counts as its length times itself, divided by 4.
+      A 4 inch fish counts as 4 inches, and a 10 inch fish as 25. Fish under 2 inches count as half their length.</li>
+    <li><strong>Other livestock:</strong> amphibians count like fish, invertebrates count a fifth of their length, and plants don't count.</li>
+    <li><strong>Bands:</strong> Light is under 50%, Moderate 50 to 79%, Heavy 80 to 100%, and Overstocked is over 100%.</li>
+    <li><strong>The striped part</strong> is your planned stock: species you're considering that aren't in the tank yet.</li>
+  </ul>
+  <p class="mt-2">
+    "Likely too big for this tank" uses the species' minimum tank size when Wikipedia gives one, which is rare.
+    Otherwise it appears when an adult would be longer than about a third of a typical tank of your volume.
+  </p>
+</section>
+
 <section class="<%= card %>">
   <h2 class="text-xl font-medium mb-2">What photos can I upload?</h2>
   <p>

@@ -14,6 +14,8 @@ class Species < ApplicationRecord
   # deleting a species also removes it from every tank
   has_many :aquarium_species, dependent: :destroy
   has_many :aquariums, through: :aquarium_species
+  has_many :planned_species, dependent: :destroy
+  has_many :planning_aquariums, through: :planned_species, source: :aquarium
   has_many :aliases, class_name: "SpeciesAlias", dependent: :destroy
 
   # Everything but a name is optional; views show only the fields that are filled in
@@ -24,6 +26,7 @@ class Species < ApplicationRecord
   # saves ~2200 species). Pictures that fail to load fall back to a placeholder in the view.
   validate :image_url_is_http
   before_validation :normalize_image_url
+  before_save :read_adult_length, if: :size_changed?
 
   # Every word of the term must appear somewhere in the common name, scientific
   # name or an alias, in any order and as part of a word: "amazon sword",
@@ -88,9 +91,10 @@ class Species < ApplicationRecord
   end
 
   # Official species are public. A custom one is seen by its owner and by anyone
-  # who can see a tank it's stocked in.
+  # who can see a tank it's stocked in or planned for.
   def visible_to?(user)
-    official? || (user.present? && user_id == user.id) || aquariums.visible_to(user).exists?
+    official? || (user.present? && user_id == user.id) ||
+      aquariums.visible_to(user).exists? || planning_aquariums.visible_to(user).exists?
   end
 
   def alias_names
@@ -113,6 +117,11 @@ class Species < ApplicationRecord
   end
 
   private
+
+    # A number to calculate with, from size text like "5.5 cm (2.2 in)"; nil when it can't be read
+    def read_adult_length
+      self.adult_length_cm = Units.longest_cm(size)
+    end
 
     # Protocol-relative URLs ("//upload.wikimedia.org/...") become https
     def normalize_image_url

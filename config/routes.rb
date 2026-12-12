@@ -31,5 +31,8 @@ Rails.application.routes.draw do
 
   get 'search_species', to: 'species#search'
 
+  # Every design-system component on one page, for building and checking the look
+  get "style-guide", to: "style_guide#show" if Rails.env.local?
+
 
 end

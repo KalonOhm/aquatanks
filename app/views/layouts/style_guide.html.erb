@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html class="sm:scroll-smooth <%= 'dark' if preferences.theme == 'dark' %>">
+  <head>
+    <%= render "layouts/head" %>
+  </head>
+  <body class="min-h-screen bg-page text-ink antialiased">
+    <%= yield %>
+    <%= render "shared/confirm_dialog" %>
+  </body>
+</html>

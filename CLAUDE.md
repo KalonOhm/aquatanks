@@ -6,7 +6,7 @@ Aquatanks is a Rails 8.1 app where users sign up, create aquariums (tanks), and 
 
 - Ruby 4.0, Rails 8.1 (upgraded from 7.0 in Oct 2026; `config.load_defaults` is still 7.0), SQLite3 (`db/development.sqlite3`, gitignored)
 - Hotwire (Turbo + Stimulus) via importmap — no Node/bundler for JS
-- Tailwind **v3** via `tailwindcss-rails` 3.x, with `tailwindcss-ruby` pinned to `~> 3.4` (`config/tailwind.config.js`, `app/assets/stylesheets/application.tailwind.css`). Moving to v4 means migrating the config into CSS. `application.css` (Sprockets, no Sass) holds a few plain-CSS rules
+- Tailwind **v3** via `tailwindcss-rails` 3.x, with `tailwindcss-ruby` pinned to `~> 3.4` (`config/tailwind.config.js`, `app/assets/stylesheets/application.tailwind.css`). Moving to v4 means migrating the config into CSS. `application.css` (Sprockets, no Sass) holds a few plain-CSS rules and the Fraunces font; it must not `require_tree`, or it serves the uncompiled Tailwind source too
 - Phone apps: **Hotwire Native**, native shells around these same pages. First test apps are in [android/](android/) and [ios/](ios/) (see [Phone apps](#phone-apps)). `hotwire_native_app?` (from turbo-rails) tells a controller or view that the request came from one
 - Auth: hand-rolled sessions with `has_secure_password` (bcrypt) — no Devise
 - Tests: Minitest + Capybara/Selenium system tests (mostly scaffold-generated stubs)
@@ -96,7 +96,17 @@ Species pictures go through `species_image_tag` ([app/helpers/species_helper.rb]
 - Some freshwater plant rows list a whole genus in one cell as a bulleted list; `genus_list` turns each entry into its own species.
 - Re-running is safe: species are upserted on `taxonomic_name` + `preferred_water` + `category` + `common_name`. The same species can appear once per water type (e.g. Guppy is both freshwater and brackish).
 
-## Styling conventions
+## Design system (new look)
+
+The [redesign](DESIGN.md#redesign-roadmap) is built from these; no real page uses them yet. See them all at `/style-guide` (development and test only, [show.html.erb](app/views/style_guide/show.html.erb)), and add anything new there.
+
+- **Colours** are CSS variables in [application.tailwind.css](app/assets/stylesheets/application.tailwind.css), one `:root` and one `.dark` block, mapped to classes in `config/tailwind.config.js` (`bg-surface`, `text-muted`, `border-line`, `text-primary-on`). Redesigned pages use only these, so they need no `dark:` variants. `theme_contrast_test.rb` fails if text becomes hard to read.
+- **Component classes** (`btn btn-primary`, `input`, `card`, `badge`, `tabs`, `alert`, …) are in the same file. One `btn-primary` per view.
+- **Helpers** ([design_helper.rb](app/helpers/design_helper.rb)): `icon(:plus)`, `water_badge`, `tank_placeholder`, `menu_data` for a `<details class="menu">`.
+- **Partials:** `shared/top_bar` and `shared/tab_bar` (the new navigation) and `shared/confirm_dialog`. Rendering the dialog on a page makes every `turbo_confirm` there use it; `data-confirm-label` names the button. System tests must then click the dialog rather than use `accept_confirm`.
+- A redesigned page needs `bg-page text-ink` on `<body>`, as in `layouts/style_guide`. `layouts/_head` is shared by both layouts.
+
+## Styling conventions (pages not redesigned yet)
 
 - Tailwind utility classes inline in ERB; every view supports `dark:` variants (cyan/teal palette).
 - Buttons reuse this exact class string: `text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end`, usually on a `link_to` wrapped in `<button type="button">`.

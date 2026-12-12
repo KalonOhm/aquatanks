@@ -17,7 +17,7 @@ Aquatanks is a place to record home aquariums and what lives in them.
 ### Planned / open work
 
 - **Photos of stocked species.** Tank photos, galleries and avatars are done (Active Storage, see CLAUDE.md). Still to come: the owner's own photos of a stocked species, attached to its `aquarium_species` entry. Gallery captions would be a small addition.
-- **Visual redesign and the features planned with it.** See [Redesign roadmap](#redesign-roadmap) below (planned Dec 2026, nothing built yet).
+- **Visual redesign and the features planned with it.** See [Redesign roadmap](#redesign-roadmap) below (planned Dec 2026; only the design system is built).
 
 Possible next steps that follow naturally from the data, but aren't committed to:
 
@@ -50,13 +50,13 @@ Logins last 30 days from the last visit in the apps.
 
 ## Redesign roadmap
 
-Planned in Dec 2026; nothing here is built yet. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
+Planned in Dec 2026. The design system is built; no page uses it yet. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
 
 ### Order of work
 
 Each step includes its phone layout.
 
-1. **Design system** (below), with a dev-only style-guide page that shows every component in light and dark, plus the new nav (desktop top bar and phone tab bar).
+1. **Design system** (below), with a dev-only style-guide page that shows every component in light and dark, plus the new nav (desktop top bar and phone tab bar). **Built in Dec 2026** at `/style-guide`; the new nav is previewed there and goes live with the first redesigned page.
 2. **Tank page**, with the tank `name` and setup date columns, the stocking meter and planned stock.
 3. Species page, species catalog (with favourites and "Add to tank"), users' tank pages, profile settings with themes, guest home with global search.
 4. **Logbook**: entries, reminders, charts, tank stages and cycling mode; CSV import after that.
@@ -71,13 +71,13 @@ Each step includes its phone layout.
 
 ### Design system
 
-- **Tokens as CSS variables.** Colours are defined once per theme as variables (`--color-primary`, `--color-surface`, `--color-border`, `--color-muted`, …) under `:root` and `.dark`, and `tailwind.config.js` maps them to class names (`bg-surface`, `text-primary`). Most `dark:` variants go away, and a theme is one block of variables.
+- **Tokens as CSS variables.** Colours are defined once per theme as variables (`--color-primary`, `--color-surface`, `--color-line`, `--color-muted`, …) under `:root` and `.dark`, and `tailwind.config.js` maps them to class names (`bg-surface`, `text-primary`). Most `dark:` variants go away, and a theme is one block of variables.
 - **Components** in `@layer components` (later perhaps ERB partials or helpers):
   - Actions: `btn` with `primary` / `secondary` / `ghost` / `danger`, sizes `sm` / `md`, icon buttons, a "⋯" menu for less-used actions.
   - Forms: inputs and selects via `@tailwindcss/forms`, toggle switches instead of checkboxes, segmented controls (theme, units, Stock / Plan), a file drop zone, field + hint + error.
   - Display: card, stat, badge (water, category, private), avatar, list row, empty state, skeleton.
   - Page chrome: page header (left-aligned title, subtitle and actions), breadcrumb, tabs, pagination, flash/toast, alert, a styled confirm dialog in place of the browser's.
-- **Rules:** one primary button per view; long lists use rows, and only things you browse get cards; one content width (`max-w-7xl`) for nav and pages; icons from one SVG set (Lucide or Heroicons inline, which works with importmap) instead of emoji. These replace the button and card class strings in CLAUDE.md once built.
+- **Rules:** one primary button per view; long lists use rows, and only things you browse get cards; one content width (`max-w-7xl`) for nav and pages; icons from one inline SVG set in Lucide's style (which works with importmap) instead of emoji. These replace the button and card class strings in CLAUDE.md once built.
 
 ### Themes
 

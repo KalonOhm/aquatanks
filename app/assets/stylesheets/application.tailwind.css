@@ -3,14 +3,213 @@
 @tailwind utilities;
 
 /*
-
-@layer components {
-  .btn-primary {
-    @apply py-2 px-4 bg-blue-200;
+ * Design system ("Deep sea"). See every piece at /style-guide in development.
+ *
+ * Colours are named by job, not by shade. config/tailwind.config.js turns each
+ * variable into classes (bg-surface, text-muted, border-line). Values are "R G B"
+ * so Tailwind can add opacity. A theme is one light and one dark block, so
+ * redesigned pages don't need dark: classes.
+ * test/models/theme_contrast_test.rb checks that the text stays readable.
+ */
+@layer base {
+  :root {
+    --color-page: 238 244 251; /* #eef4fb */
+    --color-surface: 255 255 255; /* #ffffff */
+    --color-sunken: 225 235 246; /* #e1ebf6 */
+    --color-line: 208 221 236; /* #d0ddec */
+    --color-control: 116 138 165; /* #748aa5 */
+    --color-ink: 11 31 56; /* #0b1f38 */
+    --color-muted: 74 96 125; /* #4a607d */
+    --color-primary: 3 105 161; /* #0369a1 */
+    --color-primary-hover: 7 89 133; /* #075985 */
+    --color-primary-soft: 219 238 251; /* #dbeefb */
+    --color-on-primary: 255 255 255; /* #ffffff */
+    --color-danger: 180 35 24; /* #b42318 */
+    --color-danger-hover: 143 26 17; /* #8f1a11 */
+    --color-danger-soft: 253 231 228; /* #fde7e4 */
+    --color-on-danger: 255 255 255; /* #ffffff */
+    --color-success: 11 107 69; /* #0b6b45 */
+    --color-success-soft: 217 244 231; /* #d9f4e7 */
+    --color-warning: 138 80 0; /* #8a5000 */
+    --color-warning-soft: 253 240 208; /* #fdf0d0 */
+    --color-freshwater: 7 89 133; /* #075985 */
+    --color-freshwater-soft: 219 238 251; /* #dbeefb */
+    --color-brackish: 133 77 14; /* #854d0e */
+    --color-brackish-soft: 253 238 200; /* #fdeec8 */
+    --color-saltwater: 67 56 202; /* #4338ca */
+    --color-saltwater-soft: 228 230 253; /* #e4e6fd */
+    --color-favourite: 232 96 76; /* #e8604c */
   }
+
+  .dark {
+    --color-page: 6 16 31; /* #06101f */
+    --color-surface: 12 26 48; /* #0c1a30 */
+    --color-sunken: 20 39 66; /* #142742 */
+    --color-line: 33 54 90; /* #21365a */
+    --color-control: 100 128 163; /* #6480a3 */
+    --color-ink: 230 238 249; /* #e6eef9 */
+    --color-muted: 155 176 202; /* #9bb0ca */
+    --color-primary: 34 211 238; /* #22d3ee */
+    --color-primary-hover: 103 232 249; /* #67e8f9 */
+    --color-primary-soft: 13 52 72; /* #0d3448 */
+    --color-on-primary: 6 32 43; /* #06202b */
+    --color-danger: 248 113 113; /* #f87171 */
+    --color-danger-hover: 252 165 165; /* #fca5a5 */
+    --color-danger-soft: 64 24 32; /* #401820 */
+    --color-on-danger: 43 7 7; /* #2b0707 */
+    --color-success: 74 222 158; /* #4ade9e */
+    --color-success-soft: 12 53 41; /* #0c3529 */
+    --color-warning: 251 191 36; /* #fbbf24 */
+    --color-warning-soft: 57 42 11; /* #392a0b */
+    --color-freshwater: 125 211 252; /* #7dd3fc */
+    --color-freshwater-soft: 11 52 80; /* #0b3450 */
+    --color-brackish: 252 211 77; /* #fcd34d */
+    --color-brackish-soft: 58 43 10; /* #3a2b0a */
+    --color-saltwater: 165 180 252; /* #a5b4fc */
+    --color-saltwater-soft: 37 41 92; /* #25295c */
+    --color-favourite: 232 96 76; /* #e8604c */
+  }
+
+  /* Dark scrollbars and form controls, only on redesigned pages (the old ones have white fields) */
+  html.dark:has(body.bg-page) { color-scheme: dark; }
 }
 
-*/
+@layer components {
+  /* ---- Type ---- */
+  .page-title { @apply font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl; }
+  .section-title { @apply font-display text-xl font-semibold text-ink; }
+  .scientific { @apply font-display italic; }
+  .link { @apply font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary; }
+
+  /* One focus ring for everything clickable, only for keyboard users */
+  .btn, .link, .tab, .page-link, .menu-item, .nav-link, .tab-bar-item, .row-link {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-page;
+  }
+
+  /* ---- Actions: one btn-primary per view ---- */
+  .btn {
+    @apply inline-flex min-h-[2.5rem] cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-4 py-1.5 text-sm font-semibold transition-colors;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-primary text-primary-on enabled:hover:bg-primary-hover; }
+  a.btn-primary { @apply hover:bg-primary-hover; }
+  .btn-secondary { @apply border-control/60 bg-surface text-ink hover:bg-sunken; }
+  .btn-ghost { @apply text-primary hover:bg-primary-soft; }
+  .btn-danger { @apply bg-danger text-danger-on hover:bg-danger-hover; }
+  .btn-sm { @apply min-h-[2.25rem] px-3 py-1 text-[0.8125rem]; }
+  .btn-icon { @apply w-10 px-0; }
+  .btn-icon.btn-sm { @apply w-9; }
+
+  /* A <details> dropdown; menu_dropdown_controller.js closes it */
+  .menu { @apply relative inline-block; }
+  .menu > summary { @apply list-none; }
+  .menu > summary::-webkit-details-marker { display: none; }
+  .menu-panel { @apply absolute right-0 z-30 mt-2 min-w-[12rem] rounded-xl border border-line bg-surface p-1.5 text-ink shadow-xl; }
+  .menu-item { @apply flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-sunken; }
+  .menu-item-danger { @apply text-danger hover:bg-danger-soft; }
+
+  /* ---- Forms ---- */
+  .field { @apply space-y-1.5; }
+  .label { @apply block text-sm font-medium text-ink; }
+  .hint { @apply text-sm text-muted; }
+  .field-error { @apply flex items-center gap-1.5 text-sm font-medium text-danger; }
+  /* text-base on phones: iPhones zoom the page when a smaller field is tapped */
+  .input { @apply block min-h-[2.5rem] w-full rounded-lg border-control bg-surface text-base text-ink placeholder:text-muted sm:text-sm; }
+  .input:focus { @apply border-primary ring-1 ring-primary; }
+  .input[aria-invalid="true"] { @apply border-danger ring-1 ring-danger; }
+  .input:disabled { @apply cursor-not-allowed bg-sunken text-muted; }
+
+  /* A checkbox drawn as a switch; the knob is a background circle that slides */
+  .switch {
+    @apply h-6 w-11 flex-none cursor-pointer rounded-full border-transparent bg-control text-primary transition-all;
+    @apply focus:ring-0 focus:ring-offset-0 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-page;
+  }
+  .switch, .switch:checked {
+    background-image: radial-gradient(circle, rgb(var(--color-surface)) 0 0.5rem, transparent 0.55rem);
+    background-size: 1.375rem 1.375rem;
+    background-repeat: no-repeat;
+    background-position: left center;
+  }
+  .switch:checked { background-position: right center; }
+
+  /* Radio buttons side by side: <label><input type="radio"><span>…</span></label> */
+  .segmented { @apply inline-flex rounded-lg bg-sunken p-1; }
+  .segmented label { @apply relative cursor-pointer; }
+  .segmented input { @apply absolute inset-0 h-full w-full cursor-pointer opacity-0; }
+  .segmented span { @apply flex min-h-[2rem] items-center justify-center rounded-md px-3.5 text-sm font-medium text-muted; }
+  .segmented input:checked + span { @apply bg-surface text-ink shadow-sm ring-1 ring-line; }
+  .segmented input:focus-visible + span { @apply ring-2 ring-primary; }
+
+  /* The real file input covers the zone, so clicking and dropping both work without JavaScript */
+  .dropzone { @apply relative flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-control/70 bg-surface px-6 py-8 text-center text-sm text-muted; }
+  .dropzone:hover, .dropzone:focus-within, .dropzone.is-over { @apply border-primary bg-primary-soft; }
+  .dropzone input { @apply absolute inset-0 h-full w-full cursor-pointer opacity-0; }
+
+  .stepper { @apply inline-flex items-center rounded-lg border border-control/60 bg-surface; }
+  .stepper button { @apply flex h-9 w-9 items-center justify-center rounded-lg text-primary outline-none hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary; }
+  .stepper output { @apply min-w-[2rem] text-center text-sm font-semibold tabular-nums; }
+
+  /* ---- Display ---- */
+  .card { @apply rounded-xl border border-line bg-surface text-ink; }
+  .stats { @apply grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none; }
+  .stat { @apply bg-surface px-4 py-3; }
+  .stat dt { @apply text-sm text-muted; }
+  .stat dd { @apply mt-0.5 font-semibold text-ink; }
+
+  .badge { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium text-ink; }
+  .badge-freshwater { @apply bg-freshwater-soft text-freshwater; }
+  .badge-brackish { @apply bg-brackish-soft text-brackish; }
+  .badge-saltwater { @apply bg-saltwater-soft text-saltwater; }
+  .badge-success { @apply bg-success-soft text-success; }
+  .badge-warning { @apply bg-warning-soft text-warning; }
+  .badge-danger { @apply bg-danger-soft text-danger; }
+
+  .avatar { @apply inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-primary object-cover text-sm font-semibold text-primary-on; }
+
+  .rows { @apply divide-y divide-line; }
+  .row { @apply flex items-center gap-3 px-4 py-3; }
+  .row-planned { @apply m-2 rounded-lg border border-dashed border-control px-3 py-2; }
+
+  .meter { @apply flex h-3 overflow-hidden rounded-full bg-sunken; }
+  .meter-fill { @apply bg-primary; }
+  /* Planned stock: the same colour, striped */
+  .meter-planned {
+    background-image: repeating-linear-gradient(135deg, rgb(var(--color-primary) / 0.7) 0 3px, rgb(var(--color-primary) / 0.2) 3px 7px);
+  }
+
+  .empty { @apply flex flex-col items-center gap-3 rounded-xl border border-dashed border-control/70 px-6 py-12 text-center text-muted; }
+  .skeleton { @apply rounded-md bg-sunken motion-safe:animate-pulse; }
+
+  /* ---- Page chrome ---- */
+  .crumbs { @apply flex flex-wrap items-center gap-1.5 text-sm text-muted; }
+  .crumbs a { @apply hover:text-ink hover:underline; }
+  /* The line is a shadow so the current tab's border can sit on top of it */
+  .tabs { @apply flex gap-6 overflow-x-auto; box-shadow: inset 0 -1px rgb(var(--color-line)); scrollbar-width: none; }
+  .tab { @apply flex items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent py-2.5 text-sm font-medium text-muted hover:text-ink focus-visible:ring-inset focus-visible:ring-offset-0; }
+  .tab[aria-current] { @apply border-primary text-primary; }
+  .page-link { @apply inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-lg px-2.5 text-sm font-medium text-ink hover:bg-sunken; }
+  .page-link[aria-current] { @apply bg-primary text-primary-on; }
+
+  .alert { @apply flex items-start gap-3 rounded-xl border px-4 py-3 text-sm; }
+  .alert > svg { @apply mt-px; }
+  .alert-info { @apply border-primary/30 bg-primary-soft text-ink; }
+  .alert-success { @apply border-success/30 bg-success-soft text-success; }
+  .alert-warning { @apply border-warning/30 bg-warning-soft text-warning; }
+  .alert-danger { @apply border-danger/30 bg-danger-soft text-danger; }
+
+  .dialog { @apply w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-6 text-ink shadow-2xl; }
+  .dialog::backdrop { background: rgb(3 10 22 / 0.6); }
+
+  /* ---- Navigation ---- */
+  .top-bar { @apply border-b border-line bg-surface text-ink; }
+  .nav-link { @apply rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-sunken hover:text-ink; }
+  .nav-link[aria-current] { @apply text-primary; }
+  /* Clears the home indicator on phones without a button */
+  .tab-bar { @apply grid grid-cols-5 items-end border-t border-line bg-surface px-1 pt-1; padding-bottom: calc(0.25rem + env(safe-area-inset-bottom)); }
+  .tab-bar-item { @apply flex min-h-[3rem] flex-col items-center justify-center gap-0.5 rounded-lg text-[0.6875rem] font-medium text-muted; }
+  .tab-bar-item[aria-current] { @apply text-primary; }
+}
+
 @layer utilities {
   .section-min-height {
     min-height: calc(100vh - 68px)

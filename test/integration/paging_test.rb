@@ -7,7 +7,7 @@ class PagingTest < ActionDispatch::IntegrationTest
   end
 
   def names_on_page
-    css_select("#species h5").map(&:text)
+    css_select("#species h2 a").map(&:text)
   end
 
   test "guests get 25 per page" do

@@ -1,80 +1,125 @@
-<h1 class="text-center underline underline-offset-4 text-3xl font-medium mb-4">Profile</h1>
+<% content_for :title, "Profile" %>
+<% photo_saved = @user.avatar.attached? && @user.avatar.blob.persisted? %>
+<div class="mx-auto max-w-2xl space-y-6">
+  <h1 class="page-title">Profile</h1>
 
-<% if @user.errors.any? %>
-  <div class="text-orange-400 max-w-sm mx-auto mb-4">
-    <h2><%= pluralize(@user.errors.count, "error") %> prohibited your profile from being saved:</h2>
-    <ul>
-      <% @user.errors.each do |error| %>
-        <li><%= error.full_message %></li>
-      <% end %>
-    </ul>
-  </div>
-<% end %>
+  <% if @user.errors.any? %>
+    <div class="alert alert-danger" role="alert">
+      <%= icon :alert %>
+      <ul><% @user.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+    </div>
+  <% end %>
 
-<%= form_with(model: @user) do |form| %>
-  <div class="block max-w-sm mx-auto rounded-lg bg-white p-6 shadow-lg dark:bg-neutral-700 mb-6">
-    <h2 class="text-xl font-medium mb-2">Account</h2>
-
-    <div class="flex items-center gap-4 mb-3">
-      <%= avatar_tag @user, variant: :large, size: "w-20 h-20" %>
-      <div class="min-w-0">
-        <%= form.label :avatar, "Profile picture", style: "display: block" %>
-        <%= form.file_field :avatar, accept: HasPhoto::CONTENT_TYPES.join(","), class: "w-full text-sm" %>
-        <p class="text-xs text-gray-500 dark:text-neutral-400">JPEG, PNG, WebP or GIF, up to 10 MB.</p>
-        <% if @user.avatar.attached? && @user.avatar.blob.persisted? %>
-          <%= form.check_box :remove_avatar %>
-          <%= form.label :remove_avatar, "Remove", class: "text-sm" %>
-        <% end %>
+  <%= form_with model: @user, class: "flex flex-col gap-6", id: "profile-form" do |form| %>
+    <section class="card space-y-5 p-5 sm:p-6">
+      <div class="space-y-1">
+        <h2 class="section-title">About you</h2>
+        <p class="hint">Shown to everyone on <%= link_to "your page", user_path(@user), class: "link" %>.</p>
       </div>
+      <div class="field">
+        <%= form.label :avatar, "Profile picture", class: "label" %>
+        <div class="flex items-center gap-4">
+          <%= render "shared/user_avatar", user: @user, variant: :large, size: "h-20 w-20 text-2xl" %>
+          <div class="min-w-0 flex-1">
+            <%= render "shared/dropzone", prompt: "Choose a picture", hint: "JPEG, PNG, WebP or GIF, up to 10 MB" do |input| %>
+              <%= form.file_field :avatar, **input %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+      <% if photo_saved %>
+        <div class="flex items-center justify-between gap-4">
+          <%= form.label :remove_avatar, "Remove current picture", class: "label" %>
+          <%= form.check_box :remove_avatar, class: "switch", role: "switch" %>
+        </div>
+      <% end %>
+      <div class="field">
+        <%= form.label :name, "Username", class: "label" %>
+        <%= form.text_field :name, required: true, minlength: 4, maxlength: 20, autocomplete: "nickname", class: "input", aria: { invalid: @user.errors.include?(:name), describedby: "name-hint" } %>
+        <p class="hint" id="name-hint">4 to 20 characters.</p>
+      </div>
+      <div class="field">
+        <%= form.label :bio, "Bio", class: "label" %>
+        <%= form.text_area :bio, rows: 3, maxlength: 280, class: "input", aria: { invalid: @user.errors.include?(:bio), describedby: "bio-hint" } %>
+        <p class="hint" id="bio-hint">Optional. A sentence or two about you and your fishkeeping.</p>
+      </div>
+    </section>
+
+    <section class="card space-y-5 p-5 sm:p-6">
+      <h2 class="section-title">Appearance</h2>
+      <% { theme: ["Theme", { "system" => "My device", "light" => "Light", "dark" => "Dark" }],
+           units: ["Units", { "us" => "US", "metric" => "Metric" }] }.each do |field, (legend, options)| %>
+        <fieldset class="field">
+          <legend class="label mb-1.5"><%= legend %></legend>
+          <div class="segmented">
+            <% options.each do |value, label| %><label><%= form.radio_button field, value %><span><%= label %></span></label><% end %>
+          </div>
+          <% if field == :units %><p class="hint">Gallons and inches, or litres and centimetres.</p><% end %>
+        </fieldset>
+      <% end %>
+      <div class="flex items-center justify-between gap-4">
+        <%= form.label :scientific_names_first, "Show scientific names first", class: "label" %>
+        <%= form.check_box :scientific_names_first, class: "switch", role: "switch" %>
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <%= form.label :per_page, "Results per page", class: "label" %>
+        <%= form.select :per_page, User::PER_PAGE_OPTIONS, {}, class: "input !w-24" %>
+      </div>
+    </section>
+
+    <section class="card space-y-5 p-5 sm:p-6">
+      <h2 class="section-title">Species and tanks</h2>
+      <div class="field">
+        <%= form.label :default_water, "Show species for", class: "label" %>
+        <%= form.select :default_water, DesignHelper::WATER_STYLES.map { |water, (label, _)| [label, water] }, { include_blank: "Any water type" }, class: "input", aria: { describedby: "water-hint" } %>
+        <p class="hint" id="water-hint">The catalog's starting filter, and the water type for new tanks.</p>
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <%= form.label :strict_add_search, "Only suggest species that match a tank's water", class: "label" %>
+        <%= form.check_box :strict_add_search, class: "switch", role: "switch" %>
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <%= form.label :default_tank_public, "Make new tanks visible to other users", class: "label" %>
+          <p class="hint" id="public-hint">You can change each tank on its edit page.</p>
+        </div>
+        <%= form.check_box :default_tank_public, class: "switch", role: "switch", aria: { describedby: "public-hint" } %>
+      </div>
+    </section>
+
+    <div><%= form.submit "Save changes", class: "btn btn-primary max-sm:w-full" %></div>
+  <% end %>
+
+  <%# Apart from the rest because it needs the current password. The field ids differ from the form above's %>
+  <%= form_with model: @user, class: "card flex flex-col gap-5 p-5 sm:p-6", id: "login-form" do |form| %>
+    <h2 class="section-title">Email and password</h2>
+    <div class="field">
+      <%= form.label :email, class: "label" %>
+      <%= form.email_field :email, required: true, autocomplete: "username", class: "input", aria: { invalid: @user.errors.include?(:email), describedby: "email-hint" } %>
+      <p class="hint" id="email-hint">For logging in. Nobody else sees it.</p>
     </div>
-
-    <%= form.label :name, "Username", style: "display: block" %>
-    <%= form.text_field :name, class: "dark:text-teal-900 w-full" %>
-
-    <%= form.label :email, style: "display: block" %>
-    <%= form.text_field :email, class: "dark:text-teal-900 w-full" %>
-
-    <%= form.label :password, "New password", style: "display: block" %>
-    <%= form.password_field :password, value: nil, autocomplete: "new-password", placeholder: "Leave blank to keep it", class: "dark:text-teal-900 w-full" %>
-
-    <%# Not a User column, so a plain tag rather than form.password_field %>
-    <%= label_tag "user[current_password]", "Current password", style: "display: block" %>
-    <%= password_field_tag "user[current_password]", nil, autocomplete: "current-password", class: "dark:text-teal-900 w-full" %>
-    <p class="text-xs text-gray-500 dark:text-neutral-400">Only needed to change your email or password.</p>
-  </div>
-
-  <div class="block max-w-sm mx-auto rounded-lg bg-white p-6 shadow-lg dark:bg-neutral-700">
-    <h2 class="text-xl font-medium mb-2">Preferences</h2>
-
-    <%= form.label :per_page, "Results per page", style: "display: block" %>
-    <%= form.select :per_page, User::PER_PAGE_OPTIONS, {}, class: "dark:text-teal-900 w-full" %>
-
-    <%= form.label :units, style: "display: block" %>
-    <%= form.select :units, User::UNITS.invert, {}, class: "dark:text-teal-900 w-full" %>
-
-    <%= form.label :theme, style: "display: block" %>
-    <%= form.select :theme, User::THEMES.invert, {}, class: "dark:text-teal-900 w-full" %>
-
-    <%= form.label :default_water, "Show species for", style: "display: block" %>
-    <%= form.select :default_water, Species::WATER_TYPES.map { |w| [w.humanize, w] }, { include_blank: "Any water type" }, class: "dark:text-teal-900 w-full" %>
-    <p class="text-xs text-gray-500 dark:text-neutral-400">The catalog's starting filter, and the water type for new tanks.</p>
-
-    <div class="mt-3">
-      <%= form.check_box :scientific_names_first %>
-      <%= form.label :scientific_names_first, "Show scientific names first" %>
+    <div class="field">
+      <%= form.label :password, "New password", class: "label" %>
+      <%= form.password_field :password, value: nil, autocomplete: "new-password", placeholder: "Leave blank to keep it", class: "input", aria: { invalid: @user.errors.include?(:password) } %>
     </div>
-    <div>
-      <%= form.check_box :strict_add_search %>
-      <%= form.label :strict_add_search, "Only suggest species that match a tank's water" %>
+    <div class="field">
+      <%# Not a User column, so a plain tag rather than form.password_field %>
+      <%= label_tag "user[current_password]", "Current password", class: "label" %>
+      <%= password_field_tag "user[current_password]", nil, required: true, autocomplete: "current-password", class: "input", aria: { invalid: @user.errors.include?(:current_password) } %>
     </div>
-    <div>
-      <%= form.check_box :default_tank_public %>
-      <%= form.label :default_tank_public, "Make new tanks visible to other users" %>
-    </div>
-    <p class="text-xs text-gray-500 dark:text-neutral-400">Each tank can still be changed on its edit page.</p>
+    <div><%= form.submit "Update email and password", class: "btn btn-secondary max-sm:w-full" %></div>
+  <% end %>
 
-    <button type="button" >
-      <%= form.submit "Save", class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end" %>
-    </button>
-  </div>
-<% end %>
+  <%= form_with url: user_path(@user), method: :delete, class: "card flex flex-col gap-5 p-5 sm:p-6", id: "delete-form",
+        data: { turbo_confirm: "Delete your account and everything in it? This can't be undone." } do |form| %>
+    <div class="space-y-1">
+      <h2 class="section-title">Delete account</h2>
+      <p class="hint">Deletes your profile, tanks, photos, custom species and favourites for good.</p>
+    </div>
+    <div class="field">
+      <%= form.label :delete_password, "Your password", class: "label" %>
+      <%= form.password_field :delete_password, required: true, autocomplete: "current-password", class: "input" %>
+    </div>
+    <div><%= form.button "Delete my account", class: "btn btn-danger max-sm:w-full", data: { confirm_label: "Delete account" } %></div>
+  <% end %>
+</div>

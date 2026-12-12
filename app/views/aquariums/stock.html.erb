@@ -1,0 +1,42 @@
+<% owner = current_user == @aquarium.user %>
+<%= render layout: "tank", locals: { tab: :stock } do %>
+  <%= render "add_species" if owner %>
+  <%= render "alerts" %>
+
+  <%= render "stocking", breakdown: false %>
+
+  <% if @stock_by_category.empty? %>
+    <div class="empty">
+      <%= icon :fish, size: "h-8 w-8", class: "text-primary" %>
+      <h2 class="section-title">Nothing stocked yet</h2>
+    </div>
+  <% end %>
+
+  <% @stock_by_category.each do |category, entries| %>
+    <section class="card">
+      <div class="flex items-baseline justify-between gap-4 border-b border-line px-4 py-3">
+        <h2 class="section-title"><%= SpeciesHelper::CATEGORY_HEADINGS[category] %></h2>
+        <span class="text-sm text-muted"><%= stock_total(category, entries) %></span>
+      </div>
+      <div class="rows"><%= render entries, aquarium: @aquarium %></div>
+    </section>
+  <% end %>
+
+  <% if @planned.any? %>
+    <section class="card" id="plan">
+      <div class="flex items-baseline justify-between gap-4 border-b border-line px-4 py-3">
+        <h2 class="section-title">Planned</h2>
+        <span class="text-sm text-muted"><%= @planned.size %> species, not in the tank yet</span>
+      </div>
+      <div class="py-px"><%= render partial: "planned_species/planned_species", collection: @planned, locals: { aquarium: @aquarium } %></div>
+    </section>
+  <% end %>
+
+  <% if @died_out.any? %>
+    <%# Kept at 0 rather than deleted, so the owner remembers to restock %>
+    <details class="card disclosure" id="died-out">
+      <summary><%= icon :chevron_right, size: "h-4 w-4" %><h2 class="section-title">Died out</h2><span class="badge"><%= @died_out.size %></span></summary>
+      <div class="rows border-t border-line"><%= render @died_out, aquarium: @aquarium %></div>
+    </details>
+  <% end %>
+<% end %>

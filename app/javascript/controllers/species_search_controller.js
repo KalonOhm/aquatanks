@@ -41,7 +41,7 @@ export default class extends Controller {
   resultButton(result) {
     const button = document.createElement("button")
     button.type = "button"
-    button.className = "block w-full text-left px-3 py-2 hover:bg-teal-100 focus:bg-teal-100 dark:hover:bg-teal-800 dark:focus:bg-teal-800"
+    button.className = "block w-full rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-sunken focus:bg-sunken"
 
     const name = document.createElement("span")
     name.className = "font-medium"
@@ -49,10 +49,10 @@ export default class extends Controller {
 
     const details = document.createElement("span")
     details.className = result.suits_water
-      ? "block text-xs text-gray-500 dark:text-neutral-400"
-      : "block text-xs text-amber-600 dark:text-amber-400"
+      ? "block text-muted"
+      : "block text-warning"
     const otherName = result.other_name ? `${result.other_name} · ` : ""
-    details.textContent = otherName + result.kind + (result.suits_water ? "" : " ⚠ doesn't match this tank's water")
+    details.textContent = otherName + result.kind + (result.suits_water ? "" : ", doesn't match this tank's water")
 
     button.append(name, details)
     button.addEventListener("click", () => this.choose(result))
@@ -61,7 +61,7 @@ export default class extends Controller {
 
   noMatches() {
     const message = document.createElement("p")
-    message.className = "px-3 py-2 text-sm text-gray-500 dark:text-neutral-400"
+    message.className = "px-3 py-2 text-sm text-muted"
     message.textContent = "No matches"
     return message
   }

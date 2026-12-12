@@ -9,7 +9,7 @@ class PhotosTest < ActionDispatch::IntegrationTest
 
   def image = fixture_file_upload("tank.jpg", "image/jpeg")
 
-  test "uploading a tank photo shows it instead of the clipart" do
+  test "uploading a tank photo shows it instead of the waves" do
     patch aquarium_url(@tank), params: { aquarium: { photo: image } }
     assert @tank.reload.photo.attached?
 
@@ -18,12 +18,12 @@ class PhotosTest < ActionDispatch::IntegrationTest
 
     get user_url(@user)   # only this user's tank, unlike All Tanks
     assert_select "#aquariums img[src*='/photo/']"
-    assert_select "#aquariums img[src*='clipartlook']", count: 0
+    assert_select "#aquariums .bg-freshwater-soft", 0
   end
 
-  test "a tank without a photo shows the clipart" do
+  test "a tank without a photo shows waves" do
     get aquariums_url
-    assert_select "#aquariums img[src*='clipartlook']"
+    assert_select "#aquariums .bg-freshwater-soft"
   end
 
   test "the remove box drops the photo" do
@@ -49,14 +49,14 @@ class PhotosTest < ActionDispatch::IntegrationTest
     assert @user.reload.avatar.attached?
 
     get user_url(@user)
-    assert_select "img[alt='#{@user.name}'][src*='/avatar/']"
+    assert_select "main img[src*='/avatar/large']"
     get aquariums_url
-    assert_select "#aquariums img[alt='#{@user.name}']"
+    assert_select "#aquariums img[src*='/avatar/small']"
   end
 
   test "without an avatar the initial is shown" do
     get user_url(@user)
-    assert_select "span.rounded-full", text: "T"
+    assert_select "main .avatar", "T"
   end
 
   test "photos are served after a visibility check" do

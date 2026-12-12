@@ -1,0 +1,17 @@
+<%# Problems with what's living in the tank; each one is also explained on its stock row %>
+<% if @mismatched.any? || @outgrowing.any? %>
+  <div class="alert alert-warning">
+    <%= icon :alert %>
+    <div class="space-y-1">
+      <% if @mismatched.any? %>
+        <p>
+          <%= @mismatched.size %> stocked species <%= @mismatched.size == 1 ? "prefers" : "prefer" %> different water
+          from this <%= @aquarium.water_type.downcase %> tank: <%= @mismatched.map { |entry| species_name(entry.species) }.to_sentence %>.
+        </p>
+      <% end %>
+      <% if @outgrowing.any? %>
+        <p><%= @outgrowing.size %> stocked species will likely outgrow this tank: <%= @outgrowing.map { |entry| species_name(entry.species) }.to_sentence %>.</p>
+      <% end %>
+    </div>
+  </div>
+<% end %>

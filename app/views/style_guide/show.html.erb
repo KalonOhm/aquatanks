@@ -1,0 +1,261 @@
+<%# Development only. Sample content; nothing here reads or changes real tanks. %>
+<% section = ->(id, title, note = nil, &block) do %>
+  <section id="<%= id %>" class="scroll-mt-20 space-y-5 border-t border-line pt-8">
+    <div>
+      <h2 class="section-title text-2xl"><%= title %></h2>
+      <% if note %><p class="mt-1 max-w-prose text-sm text-muted"><%= note %></p><% end %>
+    </div>
+    <% block.call %>
+  </section>
+<% end %>
+
+<div class="sticky top-0 z-40 border-b border-line bg-page/95 backdrop-blur" data-controller="style-guide">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
+    <p class="font-display text-lg font-semibold">Style guide</p>
+    <nav class="hidden gap-5 text-sm lg:flex" aria-label="Sections">
+      <% %w[colours type actions forms display chrome navigation example].each do |id| %>
+        <%= link_to id.capitalize, "##{id}", class: "text-muted hover:text-ink" %>
+      <% end %>
+    </nav>
+    <fieldset class="segmented">
+      <legend class="sr-only">Mode</legend>
+      <% %w[light dark].each do |mode| %>
+        <label><input type="radio" name="mode" value="<%= mode %>" data-style-guide-target="mode" data-action="style-guide#switch"><span><%= mode.capitalize %></span></label>
+      <% end %>
+    </fieldset>
+  </div>
+</div>
+
+<main class="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6">
+  <% section.("colours", "Colours", "Named by job, so one class works in light and dark. Water types keep their colours in every theme.") do %>
+    <div class="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 lg:grid-cols-6">
+      <% { "page" => "bg-page", "surface" => "bg-surface", "sunken" => "bg-sunken", "line" => "bg-line", "control" => "bg-control",
+           "ink" => "bg-ink", "muted" => "bg-muted", "primary" => "bg-primary", "primary-soft" => "bg-primary-soft",
+           "danger" => "bg-danger", "success" => "bg-success", "warning" => "bg-warning",
+           "freshwater" => "bg-freshwater", "brackish" => "bg-brackish", "saltwater" => "bg-saltwater",
+           "favourite" => "bg-favourite" }.each do |name, css| %>
+        <div>
+          <div class="h-14 rounded-lg border border-line <%= css %>"></div>
+          <p class="mt-1.5 text-sm"><%= name %></p>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% section.("type", "Type", "Fraunces for titles and scientific names, Inter for everything else.") do %>
+    <div class="space-y-4">
+      <p class="page-title">The living room reef</p>
+      <p class="section-title">Fish and invertebrates</p>
+      <p class="max-w-prose">Body text is Inter. Six cardinal tetras went in on Saturday, and the shrimp have settled behind the driftwood. <a href="#type" class="link">Read the log</a></p>
+      <p class="text-sm text-muted">Muted text is for details: set up March 2025, 29 gal.</p>
+      <p><span class="font-semibold">Cardinal tetra</span> <span class="scientific text-muted">Paracheirodon axelrodi</span></p>
+    </div>
+  <% end %>
+
+  <% section.("actions", "Actions", "One primary button per view. Danger is for deleting.") do %>
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="button" class="btn btn-primary"><%= icon :plus, size: "h-4 w-4" %>Add to tank</button>
+      <button type="button" class="btn btn-secondary">Edit</button>
+      <button type="button" class="btn btn-ghost">Cancel</button>
+      <button type="button" class="btn btn-danger">Delete</button>
+      <button type="button" class="btn btn-primary" disabled>Disabled</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="button" class="btn btn-primary btn-sm">Small</button>
+      <button type="button" class="btn btn-secondary btn-sm">Small</button>
+      <button type="button" class="btn btn-ghost btn-icon" aria-label="Edit"><%= icon :pencil %></button>
+      <button type="button" class="btn btn-ghost btn-icon text-favourite" aria-label="Add to favourites"><%= icon :starfish %></button>
+      <button type="button" class="btn btn-ghost btn-icon text-favourite" aria-label="Remove from favourites"><%= icon :starfish, filled: true %></button>
+      <%= tag.details class: "menu", data: menu_data do %>
+        <summary class="btn btn-secondary btn-icon" aria-label="More actions"><%= icon :more %></summary>
+        <div class="menu-panel sm:left-0 sm:right-auto">
+          <button type="button" class="menu-item" data-action="menu-dropdown#close"><%= icon :plus %>Copy as new tank</button>
+          <button type="button" class="menu-item menu-item-danger" data-action="menu-dropdown#close"><%= icon :trash %>Delete tank</button>
+        </div>
+      <% end %>
+      <%# A GET back to this page, so confirming is harmless %>
+      <%= form_with url: style_guide_path, method: :get, data: { turbo_confirm: "Delete this tank, its stock list and its photos? This can't be undone." } do %>
+        <button class="btn btn-secondary" data-confirm-label="Delete tank" data-confirm-type="delete">Try the confirm box</button>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% section.("forms", "Forms") do %>
+    <div class="grid max-w-4xl gap-x-8 gap-y-6 md:grid-cols-2">
+      <div class="field">
+        <label class="label" for="sg-name">Tank name</label>
+        <input class="input" id="sg-name" type="text" placeholder="Living room reef" aria-describedby="sg-name-hint">
+        <p class="hint" id="sg-name-hint">Shown on the tank's page and on cards.</p>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-size">Volume (gallons)</label>
+        <input class="input" id="sg-size" type="number" value="-5" aria-invalid="true" aria-describedby="sg-size-error">
+        <p class="field-error" id="sg-size-error"><%= icon :alert, size: "h-4 w-4" %>Volume must be more than 0</p>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-water">Water type</label>
+        <select class="input" id="sg-water"><option>Freshwater</option><option>Brackish</option><option>Saltwater</option></select>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-off">Email</label>
+        <input class="input" id="sg-off" type="text" value="Can't be changed here" disabled>
+      </div>
+      <div class="field md:col-span-2">
+        <label class="label" for="sg-notes">Description</label>
+        <textarea class="input" id="sg-notes" rows="3"></textarea>
+      </div>
+      <div class="space-y-5">
+        <label class="flex items-center justify-between gap-4"><span class="text-sm font-medium">Visible to other users</span><input type="checkbox" class="switch" role="switch" checked></label>
+        <label class="flex items-center justify-between gap-4"><span class="text-sm font-medium">Public logbook</span><input type="checkbox" class="switch" role="switch"></label>
+        <div class="flex flex-wrap items-center gap-5">
+          <fieldset class="segmented">
+            <legend class="sr-only">Add to</legend>
+            <label><input type="radio" name="sg-add" checked><span>Stock</span></label>
+            <label><input type="radio" name="sg-add"><span>Plan</span></label>
+          </fieldset>
+          <div class="stepper" role="group" aria-label="Cardinal tetra count">
+            <button type="button" aria-label="Remove one"><%= icon :minus, size: "h-4 w-4" %></button>
+            <output>12</output>
+            <button type="button" aria-label="Add one"><%= icon :plus, size: "h-4 w-4" %></button>
+          </div>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <label class="choice"><input type="radio" name="sg-tank" checked><span><span class="block font-medium">Blackwater corner</span><span class="block text-sm">Stocking 58% → 66%</span></span></label>
+        <label class="choice"><input type="radio" name="sg-tank"><span><span class="block font-medium">Nano shrimp cube</span><span class="block text-sm">Stocking 90% → 112%</span></span></label>
+      </div>
+      <div class="dropzone" data-controller="dropzone" data-action="dragover->dropzone#over dragleave->dropzone#leave drop->dropzone#leave">
+        <%= icon :upload, size: "h-6 w-6", class: "text-primary" %>
+        <p class="font-medium text-ink" data-dropzone-target="label">Choose photos or drop them here</p>
+        <p>JPEG, PNG, WebP or GIF, up to 10 MB each</p>
+        <input type="file" multiple accept="image/*" aria-label="Photos" data-dropzone-target="input" data-action="dropzone#chosen">
+      </div>
+    </div>
+  <% end %>
+
+  <% section.("display", "Display", "Long lists use rows. Only things you browse get cards.") do %>
+    <nav class="chips" aria-label="Filters">
+      <a href="#display" class="chip" aria-current="true"><%= icon :fish, size: "h-4 w-4" %>Fish<%= icon :x, size: "h-3.5 w-3.5" %></a>
+      <a href="#display" class="chip"><%= icon :snail, size: "h-4 w-4" %>Invertebrates</a>
+      <a href="#display" class="chip"><%= icon :plant, size: "h-4 w-4" %>Plants</a>
+      <a href="#display" class="chip"><%= icon :frog, size: "h-4 w-4" %>Amphibians</a>
+    </nav>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= water_badge "freshwater" %><%= water_badge "brackish_water" %><%= water_badge "saltwater" %>
+      <span class="badge"><%= icon :lock, size: "h-3 w-3" %>Private</span>
+      <span class="badge">Custom</span>
+      <span class="badge badge-success">Established</span>
+      <span class="badge badge-warning">Cycling</span>
+      <span class="badge badge-danger">Overdue</span>
+      <%= render "shared/user_avatar", user: @sample_user %>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <% [["Living room reef", "saltwater", "75 gal", "14 species"], ["Blackwater corner", "freshwater", "29 gal", "7 species"], ["Puffer estuary", "brackish_water", "40 gal", "3 species"]].each do |name, water, size, count| %>
+        <a href="#display" class="card row-link group block overflow-hidden">
+          <%= tank_placeholder water, class: "aspect-[16/9]" %>
+          <div class="space-y-2 p-4">
+            <h3 class="font-display text-lg font-semibold group-hover:text-primary"><%= name %></h3>
+            <div class="flex flex-wrap items-center gap-2 text-sm text-muted"><%= water_badge water %><%= size %>, <%= count %></div>
+          </div>
+        </a>
+      <% end %>
+    </div>
+
+    <div class="grid items-start gap-5 lg:grid-cols-2">
+      <div class="empty">
+        <%= icon :fish, size: "h-8 w-8", class: "text-primary" %>
+        <h3 class="section-title">Nothing stocked yet</h3>
+        <p class="max-w-xs text-sm">Search the catalog to add the first fish, plant or invertebrate.</p>
+        <button type="button" class="btn btn-secondary">Add a species</button>
+      </div>
+      <div class="card flex gap-4 p-5" aria-label="Loading">
+        <div class="skeleton h-16 w-20"></div>
+        <div class="flex-1 space-y-3 pt-1"><div class="skeleton h-4 w-1/2"></div><div class="skeleton h-4 w-3/4"></div></div>
+      </div>
+    </div>
+  <% end %>
+
+  <% section.("chrome", "Page chrome") do %>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="#chrome">Species</a><%= icon :chevron_right, size: "h-4 w-4" %><a href="#chrome">Freshwater fish</a><%= icon :chevron_right, size: "h-4 w-4" %><span aria-current="page" class="text-ink">Cardinal tetra</span>
+    </nav>
+    <nav class="tabs" aria-label="Tank">
+      <a href="#chrome" class="tab" aria-current="page">Overview</a>
+      <a href="#chrome" class="tab">Stock <span class="badge">7</span></a>
+      <a href="#chrome" class="tab">Logbook</a>
+      <a href="#chrome" class="tab">Photos <span class="badge">23</span></a>
+    </nav>
+    <div class="grid gap-3 lg:grid-cols-2">
+      <div class="alert alert-info"><%= icon :info %><p>Add six or more; cardinal tetras do best in a group.</p></div>
+      <div class="alert alert-success" role="status"><%= icon :check %><p>Tank saved.</p></div>
+      <div class="alert alert-warning"><%= icon :alert %><p>2 stocked species prefer different water from this freshwater tank.</p></div>
+      <div class="alert alert-danger" role="alert"><%= icon :alert %><p>That photo is over 10 MB. Choose a smaller one.</p></div>
+    </div>
+    <nav class="flex flex-wrap items-center gap-1" aria-label="Pages">
+      <a href="#chrome" class="page-link" aria-label="Previous page"><%= icon :chevron_left, size: "h-4 w-4" %></a>
+      <a href="#chrome" class="page-link">1</a>
+      <a href="#chrome" class="page-link" aria-current="page">2</a>
+      <a href="#chrome" class="page-link">3</a>
+      <span class="px-1 text-muted">…</span>
+      <a href="#chrome" class="page-link">88</a>
+      <a href="#chrome" class="page-link" aria-label="Next page"><%= icon :chevron_right, size: "h-4 w-4" %></a>
+      <span class="ml-3 text-sm text-muted">26–50 of 2,200</span>
+    </nav>
+  <% end %>
+
+  <% section.("navigation", "Navigation", "The site's own menus with live links, so Log out does log you out.") do %>
+    <div class="space-y-5">
+      <div><p class="mb-2 text-sm text-muted">Signed in</p><div class="relative z-30 border-x border-t border-line"><%= render "shared/top_bar", user: @sample_user, active: :tanks %></div></div>
+      <div><p class="mb-2 text-sm text-muted">Guest</p><div class="border-x border-t border-line"><%= render "shared/top_bar", user: nil, active: :species %></div></div>
+      <div><p class="mb-2 text-sm text-muted">Phone tab bar, signed in</p>
+        <div class="flex h-48 max-w-[24rem] flex-col justify-end overflow-hidden rounded-2xl border border-line bg-page"><%= render "shared/tab_bar", active: :home %></div>
+      </div>
+    </div>
+  <% end %>
+
+  <% section.("example", "Put together", "A rough tank page, to judge the pieces side by side.") do %>
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="space-y-2">
+        <h3 class="page-title">Blackwater corner</h3>
+        <div class="flex flex-wrap items-center gap-2 text-sm text-muted"><%= water_badge "freshwater" %><span class="badge badge-success">Established</span>Set up March 2025</div>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-primary">Log<%= icon :chevron_down, size: "h-4 w-4" %></button>
+        <button type="button" class="btn btn-secondary">Edit</button>
+      </div>
+    </header>
+    <dl class="stats">
+      <% { "Volume" => "29 gal", "Filter" => "Canister", "Substrate" => "Aquarium sand", "Plants" => "Live" }.each do |term, value| %>
+        <div class="stat"><dt><%= term %></dt><dd><%= value %></dd></div>
+      <% end %>
+    </dl>
+    <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+      <div class="card lg:col-span-2">
+        <div class="flex items-baseline justify-between border-b border-line px-4 py-3"><h4 class="section-title">Fish</h4><span class="text-sm text-muted">2 species, 18 animals</span></div>
+        <div class="rows">
+          <% [["Cardinal tetra", "Paracheirodon axelrodi", 12], ["Panda corydoras", "Corydoras panda", 6]].each do |name, latin, count| %>
+            <div class="row">
+              <%= tank_placeholder "freshwater", class: "h-12 w-16 flex-none rounded-lg" %>
+              <div class="min-w-0 flex-1"><p class="truncate font-medium"><%= name %></p><p class="scientific truncate text-sm text-muted"><%= latin %></p></div>
+              <div class="stepper" role="group" aria-label="<%= name %> count">
+                <button type="button" aria-label="Remove one"><%= icon :minus, size: "h-4 w-4" %></button><output><%= count %></output><button type="button" aria-label="Add one"><%= icon :plus, size: "h-4 w-4" %></button>
+              </div>
+            </div>
+          <% end %>
+          <div class="py-px">
+            <div class="row row-planned">
+              <div class="min-w-0 flex-1"><p class="truncate font-medium">Pearl gourami</p><p class="text-sm text-muted">Planned, 1</p></div>
+              <button type="button" class="btn btn-ghost btn-sm">Move to stock</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card space-y-3 p-4">
+        <div class="flex items-baseline justify-between"><h4 class="section-title">Stocking</h4><span class="font-semibold">Moderate</span></div>
+        <div class="meter" role="img" aria-label="58% stocked, 72% with planned stock"><div class="meter-fill" style="width: 58%"></div><div class="meter-planned" style="width: 14%"></div></div>
+        <p class="text-sm text-muted">58% now, 72% with plan. A rough guide based on adult sizes.</p>
+      </div>
+    </div>
+  <% end %>
+</main>

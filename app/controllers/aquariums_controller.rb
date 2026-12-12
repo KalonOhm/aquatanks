@@ -1,25 +1,26 @@
 class AquariumsController < ApplicationController
   before_action :require_user, only: %i[ new create ]
-  before_action :set_aquarium, only: %i[ show photo gallery_photo edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
-  before_action :require_visible, only: %i[ show photo gallery_photo edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
+  before_action :set_aquarium, except: %i[ index new create ]
+  before_action :require_visible, except: %i[ index new create ]
   before_action :require_owner, only: %i[ edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
+  before_action :load_stock, only: %i[ show stock photos ]
 
   # GET /aquariums or /aquariums.json
   # Public tanks, plus the viewer's own private ones
   def index
-    @aquariums = paginate(Aquarium.visible_to(helpers.current_user).includes(:user).order(created_at: :desc))
+    @aquariums = paginate(Aquarium.visible_to(helpers.current_user).for_cards.order(created_at: :desc))
   end
 
-  # GET /aquariums/1 or /aquariums/1.json
+  # GET /aquariums/1 — the tank page's Overview tab
   def show
-    # [[category, [stocked entries sorted by name]], ...] in Species::CATEGORIES order
-    @stock_by_category = @aquarium.aquarium_species.includes(:species)
-      .sort_by { |entry| helpers.species_name(entry.species).downcase }
-      .group_by { |entry| entry.species.category }
-      .sort_by { |category, _| Species::CATEGORIES.index(category) }
-    # Still-living stock whose preferred water isn't the tank's (entries at 0 don't count)
-    @mismatched = @stock_by_category.flat_map(&:last)
-      .select { |entry| entry.count.positive? && !@aquarium.suits?(entry.species) }
+  end
+
+  # GET /aquariums/1/stock
+  def stock
+  end
+
+  # GET /aquariums/1/photos
+  def photos
   end
 
   # GET /aquariums/1/photo/card — the tank's photo, only for people who can see the tank
@@ -32,22 +33,28 @@ class AquariumsController < ApplicationController
     send_photo gallery_attachment, params[:variant], Aquarium.gallery_photos_variants, public: @aquarium.public?
   end
 
+  # GET /aquariums/1/gallery/5 — a page showing the whole photo. The phone apps open
+  # this, because they can only show pages, not a bare image like gallery_photo's.
+  def show_gallery_photo
+    @photo = gallery_attachment
+  end
+
   # POST /aquariums/1/gallery — adds the uploaded photos (photos[]) to the gallery
   def add_gallery_photos
     files = Array(params[:photos]).compact_blank
-    return redirect_to(@aquarium, alert: "Choose one or more photos to upload.") if files.empty?
+    return redirect_to(photos_aquarium_path(@aquarium), alert: "Choose one or more photos to upload.") if files.empty?
 
     if @aquarium.gallery_photos.attach(files)
-      redirect_to @aquarium, notice: "Added #{helpers.pluralize(files.size, 'photo')} to the gallery."
+      redirect_to photos_aquarium_path(@aquarium), notice: "Added #{helpers.pluralize(files.size, 'photo')} to the gallery."
     else
-      redirect_to @aquarium, alert: @aquarium.errors.full_messages.to_sentence
+      redirect_to photos_aquarium_path(@aquarium), alert: @aquarium.errors.full_messages.to_sentence
     end
   end
 
   # DELETE /aquariums/1/gallery/5
   def remove_gallery_photo
     gallery_attachment.purge_later
-    redirect_to @aquarium, notice: "Photo removed from the gallery."
+    redirect_to photos_aquarium_path(@aquarium), notice: "Photo removed from the gallery."
   end
 
   # PATCH /aquariums/1/gallery/5/feature — makes a gallery photo the tank's main
@@ -55,15 +62,16 @@ class AquariumsController < ApplicationController
   def feature_gallery_photo
     picked = gallery_attachment
     @aquarium.photo.attach(io: StringIO.new(picked.download), filename: picked.filename.to_s, content_type: picked.content_type)
-    redirect_to @aquarium, notice: "Main photo updated."
+    redirect_to photos_aquarium_path(@aquarium), notice: "Main photo updated."
   end
 
   # GET /aquariums/new
-  # Starts from the user's preferences: default water type and privacy
+  # Starts from the user's preferences (default water type and privacy) and today's date
   def new
     @aquarium = Aquarium.new(
       water_type: Aquarium::WATER_TYPES.key(helpers.preferences.default_water),
       public: helpers.preferences.default_tank_public,
+      set_up_on: Date.today,
     )
   end
 
@@ -110,23 +118,18 @@ class AquariumsController < ApplicationController
   end
 
   # Adds params[:count] of a species (the add form), or 1 when no count is sent (the + button).
-  # If that species is already in the tank, its existing entry's count goes up instead of
-  # creating a duplicate entry.
+  # list=plan adds to the tank's plan instead of its stock.
   def add_species
     # The official catalog or the owner's own custom species, never someone else's
     @species = Species.available_to(@aquarium.user).find(params[:species_id])
     count = (params[:count] || 1).to_i
-    if count < 1
-      return redirect_to @aquarium, alert: "You can only add 1 or more."
-    end
+    planning = params[:list] == "plan"
+    entry = @aquarium.add_species(@species, count:, plan: planning)
 
-    aquarium_species = @aquarium.aquarium_species.find_or_initialize_by(species: @species)
-    aquarium_species.count = aquarium_species.count.to_i + count
-
-    if aquarium_species.save
-      redirect_to @aquarium, notice: "Added #{count} #{@species.common_name}."
+    if entry.errors.empty?
+      redirect_to stock_aquarium_path(@aquarium), notice: "Added #{count} #{@species.common_name}#{' to the plan' if planning}."
     else
-      redirect_to @aquarium, alert: aquarium_species.errors.full_messages.to_sentence
+      redirect_to stock_aquarium_path(@aquarium), alert: entry.errors.full_messages.to_sentence
     end
   end
 
@@ -138,12 +141,12 @@ class AquariumsController < ApplicationController
 
     if params[:all].present?
       aquarium_species.destroy
-      redirect_to @aquarium, notice: "Removed #{name} from this tank."
+      redirect_to stock_aquarium_path(@aquarium), notice: "Removed #{name} from this tank."
     elsif aquarium_species.count > 0
       aquarium_species.decrement!(:count)
-      redirect_to @aquarium, notice: "Removed one #{name}."
+      redirect_to stock_aquarium_path(@aquarium), notice: "Removed one #{name}."
     else
-      redirect_to @aquarium, alert: "There are no #{name} left to remove."
+      redirect_to stock_aquarium_path(@aquarium), alert: "There are no #{name} left to remove."
     end
   end
 
@@ -154,10 +157,27 @@ class AquariumsController < ApplicationController
       @aquarium = Aquarium.find(params[:id])
     end
 
+    # What's in the tank, for the tabs' counts as well as their content.
+    # @stock_by_category: [[category, [living entries sorted by name]], ...] in Species::CATEGORIES order.
+    # @died_out: entries at 0, kept so the owner can restock. @planned: what's being considered.
+    def load_stock
+      living, @died_out = @aquarium.aquarium_species.includes(species: :user)
+        .sort_by { |entry| helpers.species_name(entry.species).downcase }
+        .partition { |entry| entry.count.positive? }
+      @stock_by_category = living.group_by { |entry| entry.species.category }
+        .sort_by { |category, _| Species::CATEGORIES.index(category) }
+      # Living stock whose preferred water isn't the tank's
+      @mismatched = living.reject { |entry| @aquarium.suits?(entry.species) }
+      @outgrowing = living.select { |entry| @aquarium.outgrown_by?(entry.species) }
+      @planned = @aquarium.planned_species.includes(species: :user).order(:created_at).to_a
+      @stocking = Stocking.new(@aquarium, stocked: living, planned: @planned)
+    end
+
     # Only allow a list of trusted parameters through.
     # The form takes the volume in the user's units; it's stored in gallons.
     def aquarium_params
-      permitted = params.require(:aquarium).permit(:size, :water_type, :filter, :plants, :substrate, :public, :photo, :remove_photo)
+      permitted = params.require(:aquarium).permit(:size, :water_type, :filter, :plants, :substrate, :public, :photo, :remove_photo,
+        :name, :description, :set_up_year, :set_up_month, :set_up_day)
       permitted[:size] = Units.to_gallons(permitted[:size], helpers.preferences.units) if permitted.key?(:size)
       permitted
     end

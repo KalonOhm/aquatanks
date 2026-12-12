@@ -1,0 +1,33 @@
+<%# Search-as-you-type: app/javascript/controllers/species_search_controller.js %>
+<div class="card p-4"
+     data-controller="species-search"
+     data-species-search-url-value="<%= search_species_path %>"
+     data-species-search-water-value="<%= @aquarium.species_water %>"
+     data-species-search-strict-value="<%= preferences.strict_add_search %>"
+     data-action="click@window->species-search#close turbo:morph@window->species-search#clearChoice">
+  <%= form_with url: add_species_aquarium_path(@aquarium), class: "flex flex-wrap items-end gap-3" do %>
+    <div class="field relative min-w-[14rem] flex-1">
+      <%= label_tag :species_search, "Add a species", class: "label" %>
+      <%= text_field_tag :species_search, nil,
+            placeholder: "Search any name, e.g. neon tetra",
+            autocomplete: "off",
+            class: "input",
+            data: { species_search_target: "input", action: "input->species-search#search keydown->species-search#keydown" } %>
+      <%= hidden_field_tag :species_id, nil, data: { species_search_target: "speciesId" } %>
+      <div hidden class="absolute z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-xl" data-species-search-target="results"></div>
+    </div>
+    <div class="field">
+      <%= label_tag :count, "How many", class: "label" %>
+      <%= number_field_tag :count, 1, min: 1, inputmode: "numeric", class: "input w-24" %>
+    </div>
+    <fieldset class="segmented">
+      <legend class="sr-only">Add to</legend>
+      <label><%= radio_button_tag :list, "stock", true %><span>Stock</span></label>
+      <label><%= radio_button_tag :list, "plan" %><span>Plan</span></label>
+    </fieldset>
+    <%= submit_tag "Add", disabled: true, class: "btn btn-primary", data: { species_search_target: "submit" } %>
+  <% end %>
+  <p class="hint mt-3">
+    Not in the catalog? <%= link_to "Add a custom species", new_species_path(aquarium_id: @aquarium.id), class: "link" %>
+  </p>
+</div>

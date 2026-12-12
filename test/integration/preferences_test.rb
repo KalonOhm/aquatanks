@@ -17,16 +17,16 @@ class PreferencesTest < ActionDispatch::IntegrationTest
   test "default water filters the catalog until the user picks Any" do
     sign_in_new_user(default_water: "saltwater")
     get species_index_url
-    assert_equal ["Black urchin"], css_select("#species h5").map(&:text)
+    assert_equal ["Black urchin"], css_select("#species h2 a").map(&:text)
 
     get species_index_url, params: { water: "" }
-    assert_equal 3, css_select("#species h5").size
+    assert_equal 3, css_select("#species h2 a").size
   end
 
   test "scientific names first" do
     sign_in_new_user(scientific_names_first: true)
     get species_index_url
-    assert_includes css_select("#species h5").map(&:text), "Gymnocorymbus ternetzi"
+    assert_includes css_select("#species h2 a").map(&:text), "Gymnocorymbus ternetzi"
 
     get search_species_url, params: { term: "skirt" }
     assert_equal({ "text" => "Gymnocorymbus ternetzi", "other_name" => "Black tetra" },

@@ -1,0 +1,7 @@
+<%# A file field you can also drop files on. Yields the attributes its file_field needs. %>
+<div class="dropzone" data-controller="dropzone" data-action="dragover->dropzone#over dragleave->dropzone#leave drop->dropzone#leave">
+  <%= icon :upload, size: "h-6 w-6", class: "text-primary" %>
+  <p class="max-w-full break-words font-medium text-ink" data-dropzone-target="label"><%= prompt %></p>
+  <p><%= hint %></p>
+  <%= yield({ accept: HasPhoto::CONTENT_TYPES.join(","), data: { dropzone_target: "input", action: "dropzone#chosen" } }) %>
+</div>

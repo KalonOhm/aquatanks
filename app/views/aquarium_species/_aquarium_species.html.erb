@@ -1,33 +1,31 @@
-<div class="w-72 flex flex-wrap items-center gap-2 rounded-lg bg-white p-4 shadow dark:bg-neutral-700">
-    <% if aquarium_species.count.zero? %>
-        <%# Kept at 0 rather than deleted, so the owner remembers to restock %>
-        <p class="text-gray-500 dark:text-neutral-400">
-            0 × <%= link_to species_name(aquarium_species.species), aquarium_species.species %>
-            <span class="text-xs italic">(<%= aquarium_species.species.category == "plant" ? "none left" : "population collapsed" %>)</span>
-        </p>
+<%# One row of a tank's stock list; a count of 0 is in its Died out section %>
+<% species = aquarium_species.species %>
+<% count = aquarium_species.count %>
+<div class="row max-sm:flex-wrap" id="<%= dom_id(aquarium_species) %>">
+  <%= render "aquarium_species/species", species: species, aquarium: aquarium, died_out: count.zero? %>
+
+  <% if current_user == aquarium.user %>
+    <%# On phones the controls get their own line, so names aren't squeezed %>
+    <div class="flex items-center justify-end gap-3 max-sm:-mt-1 max-sm:w-full">
+    <% if count.zero? %>
+      <%= button_to "Restock", add_species_aquarium_path(aquarium), params: { species_id: species.id }, class: "btn btn-secondary btn-sm", aria: { label: "Restock #{species_name(species)}" } %>
     <% else %>
-        <p><%= aquarium_species.count %> × <%= link_to species_name(aquarium_species.species), aquarium_species.species %></p>
+      <div class="stepper" role="group" aria-label="<%= species_name(species) %> count">
+        <%= button_to remove_species_aquarium_path(aquarium), method: :delete, params: { aquarium_species_id: aquarium_species.id }, aria: { label: "Remove one #{species_name(species)}" } do %><%= icon :minus, size: "h-4 w-4" %><% end %>
+        <output><%= count %></output>
+        <%= button_to add_species_aquarium_path(aquarium), params: { species_id: species.id }, aria: { label: "Add one #{species_name(species)}" } do %><%= icon :plus, size: "h-4 w-4" %><% end %>
+      </div>
     <% end %>
-    <% unless aquarium.suits?(aquarium_species.species) %>
-        <p class="w-full text-xs text-amber-700 dark:text-amber-300">
-            ⚠ Prefers <%= aquarium_species.species.preferred_water.humanize.downcase %>; this is a <%= aquarium.water_type.downcase %> tank.
-        </p>
+    <%= tag.details class: "menu -mr-2", data: menu_data do %>
+      <summary class="btn btn-ghost btn-sm btn-icon text-muted" aria-label="More actions for <%= species_name(species) %>"><%= icon :more %></summary>
+      <div class="menu-panel">
+        <%= button_to remove_species_aquarium_path(aquarium), method: :delete, params: { aquarium_species_id: aquarium_species.id, all: true },
+              form: { data: { turbo_confirm: "Remove #{species_name(species)} from this tank's list entirely?" } },
+              data: { confirm_label: "Remove", action: "menu-dropdown#close" }, class: "menu-item menu-item-danger" do %><%= icon :trash %>Remove from list<% end %>
+      </div>
     <% end %>
-    <% if current_user == aquarium.user %>
-    <%= button_to "+", add_species_aquarium_path(aquarium),
-            method: :post,
-            params: { species_id: aquarium_species.species_id },
-            class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end" %>
-    <% if aquarium_species.count > 0 %>
-    <%= button_to "-", remove_species_aquarium_path(aquarium),
-            method: :delete,
-            params: { aquarium_species_id: aquarium_species.id },
-            class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end" %>
-    <% end %>
-        <%= button_to "Remove all", remove_species_aquarium_path(aquarium),
-            method: :delete,
-            params: { aquarium_species_id: aquarium_species.id, all: true },
-            form: { data: { turbo_confirm: "Remove #{aquarium_species.species.common_name} from this tank's list entirely?" } },
-            class: "text-xs inline-block rounded bg-red-700 dark:bg-red-500 px-3 pt-2 pb-1.5 mt-1.5 self-end" %>
-    <% end %>
+    </div>
+  <% elsif count.positive? %>
+    <span class="font-semibold tabular-nums" aria-label="<%= count %> in this tank"><%= count %></span>
+  <% end %>
 </div>

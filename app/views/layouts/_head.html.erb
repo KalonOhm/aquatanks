@@ -1,0 +1,30 @@
+<%# Everything in <head>, shared by the layouts %>
+<%# content_for :title names the page. The phone apps show it in their title bar, so it's on its own there %>
+<title><%= safe_join([content_for(:title), ("Aquatanks" unless hotwire_native_app? && content_for?(:title))].compact, " · ") %></title>
+<%= yield :head %>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="aquatanks-theme" content="<%= preferences.theme %>">
+<script>
+  // Sets the "dark" class on <html> from the theme in the meta tag above.
+  // Runs now (before the page paints) and again after every Turbo visit:
+  // Turbo swaps the meta tag but keeps <html>, so logging in or saving a
+  // new theme would otherwise leave the old one showing.
+  if (!window.applyAquatanksTheme) {
+    const darkMedia = matchMedia("(prefers-color-scheme: dark)")
+    window.applyAquatanksTheme = () => {
+      const theme = document.querySelector('meta[name="aquatanks-theme"]')?.content
+      document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && darkMedia.matches))
+    }
+    darkMedia.addEventListener("change", window.applyAquatanksTheme)
+    document.addEventListener("turbo:render", window.applyAquatanksTheme)
+  }
+  window.applyAquatanksTheme()
+</script>
+<%= csrf_meta_tags %>
+<%= csp_meta_tag %>
+<%= stylesheet_link_tag "tailwind", "inter-font", "data-turbo-track": "reload" %>
+
+<%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+<%= javascript_importmap_tags %>
+
+<%= favicon_link_tag asset_path('tropical-fish_1f420.png') %>

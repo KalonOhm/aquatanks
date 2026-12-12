@@ -1,0 +1,31 @@
+<%# One dashed row of a tank's plan, on the Stock tab %>
+<% species = planned_species.species %>
+<% count = planned_species.count %>
+<% path = aquarium_planned_species_path(aquarium, planned_species) %>
+<div class="row row-planned max-sm:flex-wrap" id="<%= dom_id(planned_species) %>">
+  <%= render "aquarium_species/species", species: species, aquarium: aquarium, note: planned_species.note %>
+
+  <% if current_user == aquarium.user %>
+    <div class="flex items-center justify-end gap-2 max-sm:-mt-1 max-sm:w-full">
+      <div class="stepper" role="group" aria-label="<%= species_name(species) %> planned">
+        <%= button_to path, method: :patch, params: { planned_species: { count: count - 1 } }, disabled: count == 1, aria: { label: "Plan one fewer #{species_name(species)}" } do %><%= icon :minus, size: "h-4 w-4" %><% end %>
+        <output><%= count %></output>
+        <%= button_to path, method: :patch, params: { planned_species: { count: count + 1 } }, aria: { label: "Plan one more #{species_name(species)}" } do %><%= icon :plus, size: "h-4 w-4" %><% end %>
+      </div>
+      <%= button_to "Move to stock", stock_aquarium_planned_species_path(aquarium, planned_species), class: "btn btn-secondary btn-sm", aria: { label: "Move #{species_name(species)} to stock" } %>
+      <%= tag.details class: "menu -mr-1", data: menu_data do %>
+        <summary class="btn btn-ghost btn-sm btn-icon text-muted" aria-label="More actions for planned <%= species_name(species) %>"><%= icon :more %></summary>
+        <div class="menu-panel w-64">
+          <%= form_with model: planned_species, url: path, class: "flex flex-col gap-2 p-2" do |form| %>
+            <%= form.label :note, "Note", class: "label", for: dom_id(planned_species, :note) %>
+            <%= form.text_field :note, id: dom_id(planned_species, :note), maxlength: 140, placeholder: "After the plants fill in", class: "input" %>
+            <%= form.submit "Save note", class: "btn btn-secondary btn-sm" %>
+          <% end %>
+          <%= button_to path, method: :delete, class: "menu-item menu-item-danger" do %><%= icon :trash %>Take off the plan<% end %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <span class="font-semibold tabular-nums" aria-label="<%= count %> planned"><%= count %></span>
+  <% end %>
+</div>

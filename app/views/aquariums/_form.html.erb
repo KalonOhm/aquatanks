@@ -1,51 +1,80 @@
-<%= form_with(model: @aquarium) do |form| %>
+<%= form_with model: aquarium, class: "flex flex-col gap-8" do |form| %>
   <% if aquarium.errors.any? %>
-    <div class="text-orange-400">
-      <h2><%= pluralize(aquarium.errors.count, "error") %> prohibited this aquarium from being saved:</h2>
-
-      <ul>
-        <% aquarium.errors.each do |error| %>
-          <li><%= error.full_message %></li>
-        <% end %>
-      </ul>
+    <div class="alert alert-danger" role="alert">
+      <%= icon :alert %>
+      <ul><% aquarium.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
     </div>
   <% end %>
 
+  <section class="space-y-5">
+    <div class="field">
+      <%= form.label :name, "Name", class: "label" %>
+      <%= form.text_field :name, maxlength: 60, placeholder: "Living room reef", class: "input", aria: { invalid: aquarium.errors.include?(:name), describedby: "name-hint" } %>
+      <p class="hint" id="name-hint">Optional. Without one it's called "<%= (aquarium.user || current_user).name %>'s aquarium".</p>
+    </div>
+    <div class="field">
+      <%= form.label :description, "Description", class: "label" %>
+      <%= form.text_area :description, rows: 2, maxlength: 280, class: "input", aria: { invalid: aquarium.errors.include?(:description), describedby: "description-hint" } %>
+      <p class="hint" id="description-hint">Optional. A sentence or two, such as the look you're going for.</p>
+    </div>
+    <%# As much of the date as the owner remembers, see SetupDate %>
+    <fieldset class="field" aria-describedby="set-up-hint">
+      <legend class="label">Set up on</legend>
+      <% invalid = { invalid: aquarium.errors.include?(:set_up_on) } %>
+      <div class="grid grid-cols-[2fr_1fr_1.25fr] gap-2">
+        <%= form.select :set_up_month, Date::MONTHNAMES.compact.each_with_index.map { |name, i| [name, i + 1] }, { include_blank: "Month" }, class: "input", aria: { label: "Month", **invalid } %>
+        <%= form.number_field :set_up_day, min: 1, max: 31, placeholder: "Day", class: "input", aria: { label: "Day", **invalid } %>
+        <%= form.number_field :set_up_year, min: 1900, max: Date.current.year + 1, placeholder: "Year", class: "input", aria: { label: "Year", **invalid } %>
+      </div>
+      <p class="hint" id="set-up-hint">Leave out the day or month if you don't remember.</p>
+    </fieldset>
+  </section>
 
-    <%# Stored in gallons; shown and entered in the user's units (see aquarium_params) %>
-    <%= form.label :size, "Tank Volume (#{volume_unit_name})", style: "display: block" %>
-    <%= form.number_field :size, value: aquarium.size && Units.from_gallons(aquarium.size, preferences.units).round(1), step: "any", class: "dark:text-teal-900 w-full" %>
+  <section class="grid gap-5 border-t border-line pt-6 sm:grid-cols-2">
+    <div class="field">
+      <%# Stored in gallons; shown and entered in the user's units (see aquarium_params) %>
+      <%= form.label :size, "Volume (#{volume_unit_name})", class: "label" %>
+      <%= form.number_field :size, value: aquarium.size && Units.from_gallons(aquarium.size, preferences.units).round(1), step: "any", inputmode: "decimal", class: "input" %>
+    </div>
+    <div class="field">
+      <%= form.label :water_type, "Water type", class: "label" %>
+      <%= form.select :water_type, Aquarium::WATER_TYPES.keys, {}, class: "input" %>
+    </div>
+    <div class="field">
+      <%= form.label :filter, "Filter", class: "label" %>
+      <%= form.select :filter, ["Box (Corner/Internal)", "Canister", "Diatomic", "Fluidized Bed", "Power (Hang-on-Back)", "Sponge", "Under-Gravel", "Wet/Dry (Trickle)", "Other"], {}, class: "input" %>
+    </div>
+    <div class="field">
+      <%= form.label :substrate, "Substrate", class: "label" %>
+      <%= form.select :substrate, ["Aquarium Sand", "Gravel", "Pebbles", "Pelletized Soil", "Dirt or Clay", "Bare-bottom", "Other"], {}, class: "input" %>
+    </div>
+    <div class="field">
+      <%= form.label :plants, "Plants", class: "label" %>
+      <%= form.select :plants, [["Live plants", true], ["Artificial or none", false]], {}, class: "input" %>
+    </div>
+  </section>
 
-    <%= form.label :water_type, "Water type/salinity", style: "display: block" %>
-    <%= form.select :water_type, Aquarium::WATER_TYPES.keys, {}, {:class => "dark:text-teal-900 w-full"} %>
-
-    <%= form.label :filter, "Filter Style", style: "display: block" %>
-    <%= form.select :filter, ["Box (Corner/Internal)", "Canister", "Diatomic", "Fluidized Bed", "Power (Hang-on-Back)", "Sponge", "Under-Gravel", "Wet/Dry (Trickle)", "Other"], {}, {:class => "dark:text-teal-900 w-full"} %>
-
-    <%= form.label :plants, "Aquascaping", style: "display: block" %>
-    <%= form.select :plants, [["Live plants", true], ["Artificial or none", false]], {}, {:class => "dark:text-teal-900 w-full"}%>
-
-    <%= form.label :substrate, "Substrate", style: "display: block" %>
-    <%= form.select :substrate, ["Aquarium Sand", "Gravel", "Pebbles", "Pelletized Soil", "Dirt or Clay", "Bare-bottom", "Other"], {}, {:class => "dark:text-teal-900 w-full"} %>
-
-    <%# Upload a new picture, or tick the box to go back to the clipart %>
-    <%= form.label :photo, "Tank photo", style: "display: block" %>
-    <%= form.file_field :photo, accept: HasPhoto::CONTENT_TYPES.join(","), class: "w-full text-sm" %>
-    <p class="text-xs text-gray-500 dark:text-neutral-400">JPEG, PNG, WebP or GIF, up to 10 MB.</p>
-    <% if @aquarium.photo.attached? && @aquarium.photo.blob.persisted? %>
-      <div class="mt-1">
-        <%= form.check_box :remove_photo %>
-        <%= form.label :remove_photo, "Remove current photo" %>
+  <section class="space-y-5 border-t border-line pt-6">
+    <div class="field">
+      <%= form.label :photo, "Main photo", class: "label" %>
+      <%= render "shared/dropzone", prompt: "Choose a photo or drop it here", hint: "JPEG, PNG, WebP or GIF, up to 10 MB" do |input| %>
+        <%= form.file_field :photo, **input %>
+      <% end %>
+    </div>
+    <% if tank_photo?(aquarium) %>
+      <div class="flex items-center justify-between gap-4">
+        <%= form.label :remove_photo, "Remove current photo", class: "label" %>
+        <%= form.check_box :remove_photo, class: "switch", role: "switch" %>
       </div>
     <% end %>
-
-    <div class="mt-2">
-      <%= form.check_box :public %>
-      <%= form.label :public, "Visible to other users" %>
+    <div class="flex items-center justify-between gap-4">
+      <%= form.label :public, "Visible to other users", class: "label" %>
+      <%= form.check_box :public, class: "switch", role: "switch" %>
     </div>
+  </section>
 
-<br>
-  <button type="button" >
-    <%= form.submit class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  " %>
-  </button>
+  <div class="flex flex-wrap gap-3">
+    <%= form.submit aquarium.persisted? ? "Save changes" : "Create tank", class: "btn btn-primary" %>
+    <%= link_to "Cancel", aquarium.persisted? ? aquarium_path(aquarium) : me_path, class: "btn btn-ghost" %>
+  </div>
 <% end %>

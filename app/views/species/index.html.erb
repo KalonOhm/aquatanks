@@ -1,54 +1,60 @@
-<h1 class="text-center font-semibold text-3xl underline underline-offset-4 mb-4">Aquarium Species</h1>
+<% content_for :title, "Species" %>
+<%# Adding a species from here updates the page in place, without jumping to the top %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% filtered = params.values_at(:q, :category, :fits, :favourites).any?(&:present?) || @water.present? %>
 
-<%= form_with url: species_index_path, method: :get, class: "flex flex-wrap items-end justify-center gap-2 mb-2" do |form| %>
-  <div>
-    <%= form.label :q, "Search", class: "block text-sm" %>
-    <%= form.search_field :q, value: params[:q], placeholder: "Any name, e.g. amazon sword", class: "rounded text-slate-900" %>
-  </div>
-  <div>
-    <%= form.label :category, class: "block text-sm" %>
-    <%= form.select :category, SpeciesHelper::CATEGORY_HEADINGS.invert, { include_blank: "All", selected: params[:category] }, class: "rounded text-slate-900" %>
-  </div>
-  <div>
-    <%= form.label :water, class: "block text-sm" %>
-    <%# @water is the default water from the profile when the URL doesn't say %>
-    <%= form.select :water, Species::WATER_TYPES.map { |w| [w.humanize, w] }, { include_blank: "Any", selected: @water }, class: "rounded text-slate-900" %>
-  </div>
-  <%= hidden_field_tag :per_page, params[:per_page] if params[:per_page].present? %>
-  <%= form.submit "Search", name: nil, class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end" %>
-  <% if params.values_at(:q, :category, :water).any?(&:present?) %>
-    <%= link_to "Clear", species_index_path, class: "text-sm underline self-end pb-1.5" %>
-  <% end %>
-<% end %>
-
-<% if logged_in? %>
-  <p class="text-center text-sm mb-2">
-    Missing something? <%= link_to "Add a custom species", new_species_path, class: "underline" %>
-    (only you and people who can see your tanks will see it).
-  </p>
-<% end %>
-
-<%= render "shared/pagination", page: @page %>
-
-<%# Fixed-width cards in centred rows, so a short last row sits in the middle. 19rem fits 3 per row on lg,
-    4 on 2xl and 5 on 3xl; the max width stops a sixth on very wide screens %>
-<div id="species" class="flex flex-wrap justify-center gap-6 my-6 mx-auto max-w-[101rem]">
-  <% @species_list.each do |species| %>
-  <div class="w-[19rem] flex gap-4 rounded-lg bg-white p-4 shadow dark:bg-neutral-700">
-    <%= species_image_tag species, loading: "lazy", class: "w-32 h-24 flex-none rounded-lg object-cover" %>
-    <div class="min-w-0 flex flex-col">
-      <h5 class="font-bold break-words <%= 'italic' if scientific_first?(species) %>"><%= species_name(species) %></h5>
-      <% if (other_name = species_other_name(species)) %>
-        <p class="break-words <%= 'italic' unless scientific_first?(species) %>"><%= other_name %></p>
-      <% end %>
-      <p class="text-sm text-gray-500 dark:text-neutral-400"><%= species_kind(species) %></p>
-      <% unless species.official? %><div><%= species_source(species, short: true) %></div><% end %>
-      <button type="button" class="mt-auto self-start">
-        <%= link_to "More info...", species, class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end" %>
-      </button>
-    </div>
-  </div>
+<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+  <h1 class="page-title">Species</h1>
+  <% if logged_in? %>
+    <%= link_to new_species_path, class: "btn btn-secondary" do %><%= icon :plus, size: "h-4 w-4" %>Add a custom species<% end %>
   <% end %>
 </div>
 
-<%= render "shared/pagination", page: @page if @page.total_pages > 1 %>
+<%= form_with url: species_index_path, method: :get, class: "relative mt-5 flex gap-2", role: "search",
+      data: (hotwire_native_app? ? { turbo_action: "replace" } : {}) do |form| %>
+  <%= icon :search, size: "h-4 w-4", class: "pointer-events-none absolute left-3 top-3 text-muted" %>
+  <%= form.search_field :q, value: params[:q], class: "input max-w-xl pl-9", placeholder: "Any name, e.g. amazon sword", aria: { label: "Search this list" } %>
+  <%# Searching keeps the filters %>
+  <%= hidden_field_tag :water, @water, id: nil %>
+  <% params.slice(:category, :fits, :favourites, :per_page).each do |name, value| %><%= hidden_field_tag name, value, id: nil if value.present? %><% end %>
+  <%= form.submit "Search", name: nil, class: "btn btn-primary" %>
+<% end %>
+
+<nav class="chips sticky top-0 z-20 mt-2 bg-page" aria-label="Filters">
+  <% SpeciesHelper::CATEGORY_HEADINGS.each do |category, label| %>
+    <% on = params[:category] == category %>
+    <%= filter_chip label, SpeciesHelper::CATEGORY_ICONS[category], on:, path: catalog_path(category: on ? nil : category) %>
+  <% end %>
+  <span class="my-1.5 w-px flex-none bg-control/60" aria-hidden="true"></span>
+  <% DesignHelper::WATER_STYLES.each do |water, (label, _)| %>
+    <% on = @water == water %>
+    <%= filter_chip label, :droplet, on:, path: catalog_path(water: on ? "" : water) %>
+  <% end %>
+  <% if logged_in? %>
+    <span class="my-1.5 w-px flex-none bg-control/60" aria-hidden="true"></span>
+    <%= filter_chip "Favourites", :starfish, on: params[:favourites].present?, path: catalog_path(favourites: params[:favourites].present? ? nil : 1) %>
+  <% end %>
+  <% if @tanks.any? %>
+    <%= filter_chip "Fits my tanks", :check, on: params[:fits].present?, path: catalog_path(fits: params[:fits].present? ? nil : 1) %>
+  <% end %>
+</nav>
+
+<p class="mb-4 mt-1 text-sm text-muted" role="status">
+  <%= catalog_summary(@page.total_count) %><% if filtered %>. <%= link_to "Show everything", species_index_path(water: ""), class: "link", data: (hotwire_native_app? ? { turbo_action: "replace" } : {}) %><% end %>
+</p>
+
+<% if @species_list.empty? %>
+  <div class="empty">
+    <%= icon :search, size: "h-8 w-8", class: "text-primary" %>
+    <h2 class="section-title">No species found</h2>
+    <p class="max-w-sm text-sm">Try fewer words or filters.<% if logged_in? %> If it isn't in the catalog, you can add it as a custom species.<% end %></p>
+  </div>
+<% else %>
+  <%# A list on phones, picture cards from sm up %>
+  <div id="species" class="species-grid">
+    <%= render partial: "card", collection: @species_list, as: :species %>
+  </div>
+<% end %>
+
+<%= render "shared/pagination", page: @page %>
+<%= render "shared/add_sheet" if logged_in? %>

@@ -1,0 +1,5 @@
+<%# The dialog that links with add_sheet_data open: species#add loads into its frame. See sheet_controller.js %>
+<dialog id="add-sheet" class="dialog sheet" aria-label="Add to a tank" data-controller="sheet"
+        data-action="turbo:frame-load->sheet#open turbo:frame-missing->sheet#leave turbo:submit-end->sheet#submitted close->sheet#empty click->sheet#backdrop turbo:before-cache@document->sheet#close">
+  <%= turbo_frame_tag "add_to_tank", target: "_top" %>
+</dialog>

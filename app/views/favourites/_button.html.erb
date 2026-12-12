@@ -1,0 +1,15 @@
+<%# The starfish button. Show it only if can_favourite?(record).
+    large: true for the one on the thing's own page, with a word (and a tank's total) beside it %>
+<% large = local_assigns.fetch(:large, false) %>
+<% on = favourite?(record) %>
+<%= button_to favourites_path, method: (on ? :delete : :post), params: { type: record.class.name, id: record.id, large: (1 if large) }.compact,
+      form: { id: dom_id(record, :favourite), class: "contents" }, id: dom_id(record, :favourite_button),
+      class: "btn btn-secondary #{large ? 'flex-none' : 'btn-icon btn-sm rounded-full'}",
+      aria: { pressed: on, label: "Favourite #{favourite_name(record)}" } do %>
+  <%= icon :starfish, filled: on, size: (large ? "h-5 w-5" : "h-4 w-4"), class: "text-favourite" %>
+  <% if large %>
+    <%= on ? "Favourited" : "Favourite" %>
+    <% total = record.is_a?(Aquarium) ? record.favourited_by.count : 0 %>
+    <% if total.positive? %><span class="tabular-nums text-muted"><%= total %></span><% end %>
+  <% end %>
+<% end %>

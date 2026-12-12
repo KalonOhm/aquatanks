@@ -1,0 +1,45 @@
+<%# The tank's gallery (Aquarium#gallery_photos). Photos are served by
+    aquariums#gallery_photo, behind the same privacy check as the tank. %>
+<% owner = current_user == @aquarium.user %>
+<% photos = @aquarium.gallery_photos.attachments %>
+<%= render layout: "tank", locals: { tab: :photos } do %>
+  <% if owner && photos.size < Aquarium::GALLERY_LIMIT %>
+    <%= form_with url: gallery_photos_aquarium_path(@aquarium), class: "flex flex-col items-start gap-3", id: "add-photos" do |form| %>
+      <%= render "shared/dropzone", prompt: "Choose photos or drop them here",
+            hint: "JPEG, PNG, WebP or GIF, up to 10 MB each. #{photos.size} of #{Aquarium::GALLERY_LIMIT} used." do |input| %>
+        <%= form.file_field :photos, multiple: true, required: true, aria: { label: "Add photos" }, **input %>
+      <% end %>
+      <%= form.submit "Upload photos", class: "btn btn-primary" %>
+    <% end %>
+  <% elsif owner %>
+    <div class="alert alert-info"><%= icon :info %><p>The gallery is full (<%= Aquarium::GALLERY_LIMIT %> photos). Delete one to add more.</p></div>
+  <% end %>
+
+  <% if photos.empty? %>
+    <div class="empty">
+      <h2 class="section-title">No photos yet</h2>
+      <% if owner %><p class="max-w-xs text-sm">Show off your setup, aquascape or favourite livestock.</p><% end %>
+    </div>
+  <% else %>
+    <div id="gallery" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <% photos.reverse_each do |photo| %>
+        <div class="relative" id="<%= dom_id(photo) %>">
+          <%= link_to(*gallery_photo_link(@aquarium, photo)) do %>
+            <%= image_tag gallery_photo_aquarium_path(@aquarium, photo.id, :thumb), alt: "Photo of #{@aquarium.display_name}", loading: "lazy", class: "aspect-[4/3] w-full rounded-xl object-cover" %>
+          <% end %>
+          <% if owner %>
+            <%= tag.details class: "menu absolute right-2 top-2", style: "position: absolute", data: menu_data do %>
+              <summary class="btn btn-secondary btn-sm btn-icon" aria-label="Photo actions"><%= icon :more %></summary>
+              <div class="menu-panel min-w-[10rem]">
+                <%= button_to feature_gallery_photo_aquarium_path(@aquarium, photo.id), method: :patch, class: "menu-item" do %><%= icon :check %>Set as main<% end %>
+                <%= button_to remove_gallery_photo_aquarium_path(@aquarium, photo.id), method: :delete, class: "menu-item menu-item-danger",
+                      form: { data: { turbo_confirm: "Delete this photo from the gallery?" } },
+                      data: { confirm_label: "Delete photo", action: "menu-dropdown#close" } do %><%= icon :trash %>Delete<% end %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

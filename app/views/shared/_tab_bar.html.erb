@@ -1,0 +1,12 @@
+<%# Signed-in navigation on phones, below md (shared/site_footer fixes it to the bottom).
+    active: :home, :tanks, :species, :favourites or :me. The planned raised Log button
+    joins it when the logbook exists (see Mobile in DESIGN.md). %>
+<nav class="tab-bar" aria-label="Main, phone">
+  <% [[:home, "Home", :home, root_path], [:tanks, "Tanks", :droplet, aquariums_path],
+      [:species, "Species", :fish, species_index_path],
+      [:favourites, "Favourites", :starfish, favourites_path], [:me, "Me", :user, me_path]].each do |name, label, icon_name, path| %>
+    <%= link_to path, class: "tab-bar-item", aria: { current: ("page" if local_assigns[:active] == name) } do %>
+      <%= icon icon_name, size: "h-6 w-6" %><%= label %>
+    <% end %>
+  <% end %>
+</nav>

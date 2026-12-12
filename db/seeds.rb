@@ -33,6 +33,7 @@ class SpeciesScraper
     image:          /image|picture|photo/i,
     size:           /\A(max\.?\s*)?size\b/i, # "Size", "Max size (bell diameter)", not "Tank size"
     other_remarks:  /remarks|description|notes/i,
+    tank_size:      /\Atank size\z/i, # only on the freshwater fish page, and mostly empty
   }
 
   # What the tables put in a cell instead of leaving it empty
@@ -71,22 +72,23 @@ class SpeciesScraper
           image_url: index[:image] && image_url(cells[index[:image]]),
           size: text.(:size),
           other_remarks: text.(:other_remarks),
+          min_tank_gallons: Units.gallons_in(text.(:tank_size)),
           preferred_water: preferred_water,
           category: category,
         }
 
-        species_cell = index[:taxonomic_name] && cells[index[:taxonomic_name]]
-        if species_cell&.at_css('li')
+        species_list = index[:taxonomic_name] && category == "plant" ? genus_list(cells[index[:taxonomic_name]]) : []
+        if species_list.many?
           # Some plant rows list a whole genus in one cell, one species per line:
           # "Anubias afzelii (Narrow-leafed anubias)". The row's image is of just
           # one of them, so the expanded species don't get it.
-          next genus_list(species_cell).filter_map do |taxonomic_name, common_text|
+          next species_list.filter_map do |taxonomic_name, common_text|
             species_attrs(common_text, taxonomic_name, shared.merge(image_url: nil), separator: GENUS_LIST_NAME_SEPARATOR)
           end
         end
 
         common_text = index[:common_name] ? clean(cells[index[:common_name]].text) : ""
-        [species_attrs(common_text, text.(:taxonomic_name) || text.(:genus), shared)].compact
+        [species_attrs(common_text, text.(:taxonomic_name)&.sub(/[\s,*]+\z/, '') || text.(:genus), shared)].compact
       end
     end
   end
@@ -104,10 +106,13 @@ class SpeciesScraper
     )
   end
 
-  # [[scientific name, common names text], ...] from a cell listing many species.
-  # Entries are list items, but one cell runs them together with "*" instead.
+  # [[scientific name, common names text], ...] from a Species cell, which may list
+  # many. Wikipedia has used list items, paragraphs, "*" and nothing at all between
+  # them, but each entry repeats the genus, so that's what it's split on.
   def self.genus_list(cell)
-    cell.css('li').flat_map { |li| clean(li.text).split('*') }.filter_map do |entry|
+    text = clean(cell.text.tr('*', ' '))
+    genus = text[/\A[[:upper:]][[:alpha:]]+/] or return []
+    text.split(/(?=#{genus}\s)(?![^(]*\))/).filter_map do |entry|
       taxonomic_name = value(entry[/\A[^(]*/])
       [taxonomic_name, entry[/\(([^)]*)\)/, 1].to_s] if taxonomic_name
     end
@@ -165,13 +170,19 @@ species_master_list = SpeciesScraper.scrape_all
 Species.transaction do
   species_master_list.each do |attrs|
     match = attrs.slice(:taxonomic_name, :preferred_water, :category)
+    nameless = attrs[:common_name] == attrs[:taxonomic_name]
     # Only official rows: users' custom species are never matched or overwritten
     species = Species.official.find_by(match.merge(common_name: attrs[:common_name])) ||
               Species.official.find_by(match.merge(common_name: attrs[:old_common_name])) ||
+              # had no common name last time, so it was listed under its scientific one
+              Species.official.find_by(match.merge(common_name: attrs[:taxonomic_name])) ||
+              # or has lost the one it had, which is worth keeping
+              (Species.official.find_by(match) if nameless) ||
               Species.new(match)
     # .compact: a value missing from Wikipedia this time doesn't wipe one saved earlier
-    species.assign_attributes(attrs.except(:aliases, :old_common_name).compact)
-    species.alias_names = attrs[:aliases]
+    keep_name = nameless && species.persisted? && species.common_name.present?
+    species.assign_attributes(attrs.except(:aliases, :old_common_name, *(:common_name if keep_name)).compact)
+    species.alias_names = attrs[:aliases] unless keep_name
     species.save!
   end
 end

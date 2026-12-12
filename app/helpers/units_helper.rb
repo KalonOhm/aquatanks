@@ -2,10 +2,21 @@
 module UnitsHelper
   # "20 gallons" or "76 L"
   def tank_volume(aquarium)
-    return if aquarium.size.nil?
-    volume = Units.from_gallons(aquarium.size, preferences.units).round(1)
+    volume_text(aquarium.size) if aquarium.size
+  end
+
+  # US gallons as "20 gallons" or "76 L"
+  def volume_text(gallons)
+    volume = Units.from_gallons(gallons, preferences.units).round(1)
     volume = volume.to_i if volume == volume.to_i
     preferences.metric? ? "#{volume} L" : pluralize(volume, "gallon")
+  end
+
+  # Centimetres as "16 in" or "41 cm", with a decimal for small ones: "1.5 in"
+  def length_text(centimetres)
+    length = preferences.metric? ? centimetres : centimetres / Units::CM_PER_INCH
+    length = length.round(length < 10 ? 1 : 0)
+    "#{length == length.to_i ? length.to_i : length.to_f} #{preferences.metric? ? 'cm' : 'in'}"
   end
 
   # Tank form label: "Tank Volume (litres)"

@@ -1,0 +1,72 @@
+<% content_for :title, "Add to a tank" %>
+<%# On its own in the phone apps (and without JavaScript); the website takes just the frame into shared/_add_sheet %>
+<div class="mx-auto max-w-md">
+  <%= turbo_frame_tag "add_to_tank", target: "_top" do %>
+    <div class="space-y-5">
+      <div class="flex items-center gap-3">
+        <%= species_image_tag @species, alt: "", class: "h-12 w-16 flex-none rounded-lg bg-sunken object-cover" %>
+        <div class="min-w-0 flex-1">
+          <h2 class="section-title break-words leading-snug">Add <%= species_name(@species) %></h2>
+        </div>
+        <% unless hotwire_native_app? %>
+          <button type="button" class="btn btn-ghost btn-icon btn-sm self-start" aria-label="Close" data-action="sheet#close"><%= icon :x %></button>
+        <% end %>
+      </div>
+
+      <% if @choices.empty? %>
+        <p class="text-muted">You need a tank to add it to first.</p>
+        <%= link_to "Create a tank", new_aquarium_path, class: "btn btn-primary" %>
+      <% else %>
+        <%= form_with url: add_species_path(@species), class: "flex flex-col gap-5", data: { controller: "add-to-tank", action: "input->add-to-tank#update" } do %>
+          <%= hidden_field_tag :return_to, params[:return_to], id: nil %>
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <fieldset>
+              <legend class="label mb-1.5">Add to</legend>
+              <div class="segmented">
+                <label><%= radio_button_tag :list, "stock", true, id: "add_list_stock" %><span>Stock</span></label>
+                <label><%= radio_button_tag :list, "plan", false, id: "add_list_plan", data: { add_to_tank_target: "plan" } %><span>Plan</span></label>
+              </div>
+            </fieldset>
+            <div class="field">
+              <%= label_tag :add_count, "How many", class: "label" %>
+              <div class="stepper">
+                <button type="button" aria-label="One fewer" data-action="add-to-tank#fewer"><%= icon :minus, size: "h-4 w-4" %></button>
+                <%= number_field_tag :count, 1, id: "add_count", min: 1, max: 9999, required: true, inputmode: "numeric", data: { add_to_tank_target: "count" } %>
+                <button type="button" aria-label="One more" data-action="add-to-tank#more"><%= icon :plus, size: "h-4 w-4" %></button>
+              </div>
+            </div>
+          </div>
+
+          <fieldset>
+            <legend class="label mb-1.5">Tank</legend>
+            <div class="max-h-[45vh] space-y-2 overflow-y-auto p-0.5">
+              <%# The first tank is picked already, unless it doesn't suit the species %>
+              <% @choices.each_with_index do |(tank, stocking), i| %>
+                <% each = stocking.percent_each(@species) %>
+                <% warnings = species_warnings(tank, @species) %>
+                <label class="choice">
+                  <%= radio_button_tag :aquarium_id, tank.id, i.zero? && warnings.empty?, id: "add_tank_#{tank.id}", required: true %>
+                  <span class="min-w-0 flex-1 space-y-1">
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="break-words font-medium"><%= tank.display_name %></span><%= water_badge tank.species_water %></span>
+                    <% has = [[tank.aquarium_species, "in it"], [tank.planned_species, "planned"]].filter_map { |entries, word| (n = entries.find { _1.species_id == @species.id }&.count.to_i).positive? && "#{n} #{word}" } %>
+                    <% details = [tank_volume(tank), *has].compact %>
+                    <% if details.any? %><span class="block text-sm text-muted"><%= details.join(", ") %></span><% end %>
+                    <% if each&.positive? %>
+                      <%# What adding this many does to the stocking meter; add_to_tank_controller.js keeps it up to date %>
+                      <span class="block text-sm tabular-nums" data-add-to-tank-target="change" data-stock="<%= stocking.exact_percent.round(3) %>" data-plan="<%= stocking.exact_percent(with_plan: true).round(3) %>" data-each="<%= each.round(4) %>"><%= "Stocking #{stocking.percent}% → #{(stocking.exact_percent + each).round}%" %></span>
+                    <% end %>
+                    <% warnings.each do |warning| %>
+                      <span class="flex gap-1.5 text-sm text-warning"><%= icon :alert, size: "mt-0.5 h-4 w-4" %><%= warning %></span>
+                    <% end %>
+                  </span>
+                </label>
+              <% end %>
+            </div>
+          </fieldset>
+
+          <%= submit_tag "Add", class: "btn btn-primary w-full" %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

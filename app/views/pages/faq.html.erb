@@ -1,79 +1,127 @@
-<h1 class="text-center underline underline-offset-4 text-3xl font-medium mb-6">Frequently Asked Questions</h1>
+<% content_for :title, "FAQ" %>
+<%# id => question, for the list at the side; the answers follow in the same order. Keep both short and plain %>
+<% questions = {
+  source: "Where does the species information come from?",
+  mistakes: "I found a mistake in a species. How do I fix it?",
+  custom: "A species I keep isn't in the catalog. Can I add it?",
+  privacy: "Who can see my tanks and photos?",
+  favourites: "What does the starfish do?",
+  water: "Why is a species in my tank flagged for the wrong water?",
+  stocking: "How does the stocking meter work?",
+  photos: "What photos can I upload?",
+  preferences: "Can I use metric units, dark mode or scientific names?",
+  delete: "How do I delete my account?",
+} %>
+<h1 class="page-title">Frequently asked questions</h1>
 
-<%# Each answer is a card; keep questions short and answers plain. %>
-<% card = "block max-w-2xl mx-auto rounded-lg bg-white p-6 shadow-lg dark:bg-neutral-700 mb-4" %>
-<% link = "underline text-teal-700 hover:text-teal-900 dark:text-teal-300 dark:hover:text-teal-100" %>
+<div class="mt-6 items-start gap-10 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]">
+  <nav class="card mb-6 p-2 lg:sticky lg:top-6" aria-label="Questions">
+    <% questions.each do |id, question| %><%= link_to question, "##{id}", class: "menu-item" %><% end %>
+  </nav>
 
-<section class="<%= card %>">
-  <h2 class="text-xl font-medium mb-2">Where does the species information come from?</h2>
-  <p>
-    The species catalog is gathered automatically from Wikipedia's lists of freshwater and marine
-    aquarium fish, invertebrates, plants and amphibians. Names, sizes, water types, notes and pictures
-    are taken as Wikipedia has them.
-  </p>
-</section>
-
-<section class="<%= card %>">
-  <h2 class="text-xl font-medium mb-2">I found a mistake in a species. How do I fix it?</h2>
-  <p>
-    Please correct it on Wikipedia. Catalog species can't be edited on Aquatanks: the catalog is
-    refreshed from Wikipedia, so a fix made there reaches everyone here on the next update, while an
-    edit made here would be overwritten. The Wikipedia lists we use:
-  </p>
-  <%# Keep in step with SpeciesScraper::PAGES in db/seeds.rb %>
-  <ul class="list-disc ml-6 mt-2">
-    <% %w[freshwater_aquarium_fish brackish_aquarium_fish marine_aquarium_fish
-          freshwater_aquarium_invertebrate marine_aquarium_invertebrate
-          freshwater_aquarium_plant marine_aquarium_plant freshwater_aquarium_amphibian].each do |page| %>
-      <li><%= link_to "List of #{page.tr('_', ' ')} species", "https://en.wikipedia.org/wiki/List_of_#{page}_species", class: link, target: "_blank", rel: "noopener" %></li>
-    <% end %>
-  </ul>
-</section>
-
-<section class="<%= card %>">
-  <h2 class="text-xl font-medium mb-2">A species I keep isn't in the catalog. Can I add it?</h2>
-  <p>
-    Yes. Logged-in users can add a <strong>custom species</strong>, from the
-    <%= link_to "species page", species_index_path, class: link %> or from "Add a custom species" under
-    a tank's add box. Custom species are yours alone: they're marked "Custom", only you can edit or delete
-    them, and they never change the official catalog. Other people only see one if it's stocked in a tank
-    they're allowed to see.
-  </p>
-</section>
-
-<section class="<%= card %>">
-  <h2 class="text-xl font-medium mb-2">Who can see my tanks and photos?</h2>
-  <p>
-    Public tanks can be seen by anyone, logged in or not. A private tank, and its photo, is visible only to
-    you. You choose this per tank ("Visible to other users"), and set the default for new tanks on your
-    Profile. Your name, profile picture and public tanks are shown on your tanks page.
-  </p>
-</section>
-
-<section class="<%= card %>">
-  <h2 class="text-xl font-medium mb-2">Why is a species in my tank flagged for the wrong water?</h2>
-  <p>
-    Each catalog species lists the water it prefers: freshwater, brackish or saltwater. When that doesn't
-    match your tank's water type, the tank page warns you. It's a reminder rather than a rule; some
-    species tolerate more than one, and some appear in the catalog once per water type.
-  </p>
-</section>
-
-<section class="<%= card %>">
-  <h2 class="text-xl font-medium mb-2">What photos can I upload?</h2>
-  <p>
-    JPEG, PNG, WebP or GIF images up to 10 MB, for a tank's main photo, its gallery (up to 30 photos of your
-    setup and livestock, added on the tank page) or your profile picture. Gallery photos follow the tank's
-    privacy setting. iPhone HEIC photos
-    aren't supported yet; most phones convert to JPEG when you share or export a photo.
-  </p>
-</section>
-
-<section class="<%= card %>">
-  <h2 class="text-xl font-medium mb-2">Can I use metric units, dark mode or scientific names?</h2>
-  <p>
-    Yes. Your <% if logged_in? %><%= link_to "Profile", edit_user_path(current_user), class: link %><% else %>Profile<% end %>
-    has preferences for units (gallons or litres), theme, results per page, showing scientific names first,
-    and a default water type for the catalog.
-  </p>
-</section>
+  <div class="card rows max-w-3xl">
+    <section id="source" class="answer">
+      <h2 class="section-title"><%= questions[:source] %></h2>
+      <p>
+        The species catalog is gathered automatically from Wikipedia's lists of freshwater and marine
+        aquarium fish, invertebrates, plants and amphibians. Names, sizes, water types, notes and pictures
+        are taken as Wikipedia has them.
+      </p>
+    </section>
+    <section id="mistakes" class="answer">
+      <h2 class="section-title"><%= questions[:mistakes] %></h2>
+      <p>
+        Please correct it on Wikipedia. Catalog species can't be edited on Aquatanks: the catalog is
+        refreshed from Wikipedia, so a fix made there reaches everyone here on the next update, while an
+        edit made here would be overwritten. The Wikipedia lists we use:
+      </p>
+      <%# Keep in step with SpeciesScraper::PAGES in db/seeds.rb %>
+      <ul>
+        <% %w[freshwater_aquarium_fish brackish_aquarium_fish marine_aquarium_fish
+              freshwater_aquarium_invertebrate marine_aquarium_invertebrate
+              freshwater_aquarium_plant marine_aquarium_plant freshwater_aquarium_amphibian].each do |page| %>
+          <li><%= link_to "List of #{page.tr('_', ' ')} species", "https://en.wikipedia.org/wiki/List_of_#{page}_species", class: "link", target: "_blank", rel: "noopener" %></li>
+        <% end %>
+      </ul>
+    </section>
+    <section id="custom" class="answer">
+      <h2 class="section-title"><%= questions[:custom] %></h2>
+      <p>
+        Yes. Logged-in users can add a <strong>custom species</strong>, from the
+        <%= link_to "species page", species_index_path, class: "link" %> or from "Add a custom species" under
+        a tank's add box. Custom species are yours alone: they're marked "Custom", only you can edit or delete
+        them, and they never change the official catalog. Other people only see one if it's stocked in a tank
+        they're allowed to see.
+      </p>
+    </section>
+    <section id="privacy" class="answer">
+      <h2 class="section-title"><%= questions[:privacy] %></h2>
+      <p>
+        Public tanks can be seen by anyone, logged in or not. A private tank, and its photo, is visible only to
+        you. You choose this per tank ("Visible to other users"), and set the default for new tanks on your
+        Profile. Your name, profile picture, bio and public tanks are shown on your tanks page.
+      </p>
+    </section>
+    <section id="favourites" class="answer">
+      <h2 class="section-title"><%= questions[:favourites] %></h2>
+      <p>
+        It adds a species, tank or person to your Favourites, so you can find them again. Only you can see your
+        list. A tank shows how many people have starred it, but not who.
+      </p>
+    </section>
+    <section id="water" class="answer">
+      <h2 class="section-title"><%= questions[:water] %></h2>
+      <p>
+        Each catalog species lists the water it prefers: freshwater, brackish or saltwater. When that doesn't
+        match your tank's water type, the tank page warns you. It's a reminder rather than a rule; some
+        species tolerate more than one, and some appear in the catalog once per water type.
+      </p>
+    </section>
+    <%# Keep in step with app/models/stocking.rb and Aquarium#outgrown_by? %>
+    <section id="stocking" class="answer">
+      <h2 class="section-title"><%= questions[:stocking] %></h2>
+      <p>
+        It's a rough guide based on the old "inch of fish per gallon" rule, using each species' adult size
+        rather than its size today. It can't see your filter upkeep, water changes or how well the fish get
+        along, so trust your water tests over it.
+      </p>
+      <ul>
+        <li><strong>Room in the tank:</strong> one inch of fish per gallon in freshwater, per 3 gallons in brackish water and per 5 gallons in saltwater.
+          Live plants add 10%, and so does a canister or wet/dry filter. A sponge filter takes off 10%.</li>
+        <li><strong>Body size:</strong> long fish are much heavier, so from 2 inches up a fish counts as its length times itself, divided by 4.
+          A 4 inch fish counts as 4 inches, and a 10 inch fish as 25. Fish under 2 inches count as half their length.</li>
+        <li><strong>Other livestock:</strong> amphibians count like fish, invertebrates count a fifth of their length, and plants don't count.</li>
+        <li><strong>Bands:</strong> Light is under 50%, Moderate 50 to 79%, Heavy 80 to 100%, and Overstocked is over 100%.</li>
+        <li><strong>The striped part</strong> is your planned stock: species you're considering that aren't in the tank yet.</li>
+      </ul>
+      <p>
+        "Likely too big for this tank" uses the species' minimum tank size when Wikipedia gives one, which is rare.
+        Otherwise it appears when an adult would be longer than about a third of a typical tank of your volume.
+      </p>
+    </section>
+    <section id="photos" class="answer">
+      <h2 class="section-title"><%= questions[:photos] %></h2>
+      <p>
+        JPEG, PNG, WebP or GIF images up to 10 MB, for a tank's main photo, its gallery (up to 30 photos of your
+        setup and livestock, added on the tank page) or your profile picture. Gallery photos follow the tank's
+        privacy setting. iPhone HEIC photos
+        aren't supported yet; most phones convert to JPEG when you share or export a photo.
+      </p>
+    </section>
+    <section id="preferences" class="answer">
+      <h2 class="section-title"><%= questions[:preferences] %></h2>
+      <p>
+        Yes. Your <% if logged_in? %><%= link_to "Profile", edit_user_path(current_user), class: "link" %><% else %>Profile<% end %>
+        has settings for units (gallons or litres), theme, results per page, showing scientific names first,
+        and a default water type for the catalog.
+      </p>
+    </section>
+    <section id="delete" class="answer">
+      <h2 class="section-title"><%= questions[:delete] %></h2>
+      <p>
+        At the bottom of your <% if logged_in? %><%= link_to "Profile", edit_user_path(current_user), class: "link" %><% else %>Profile<% end %>.
+        It removes your tanks, photos, custom species and favourites for good, so there's no getting them back.
+      </p>
+    </section>
+  </div>
+</div>

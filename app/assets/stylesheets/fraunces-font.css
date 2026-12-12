@@ -1,0 +1,19 @@
+/* Fraunces, the heading font (SIL Open Font License, see app/assets/fonts/fraunces-LICENSE.txt) */
+/*
+ *= link_directory ../fonts
+ */
+
+@font-face {
+  font-family: 'Fraunces var';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fraunces-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces var';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fraunces-latin-wght-italic.woff2') format('woff2');
+}

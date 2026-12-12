@@ -22,8 +22,10 @@ class PrivacyTest < ActionDispatch::IntegrationTest
   end
 
   test "guests don't see it either" do
-    get aquarium_url(@private_tank)
-    assert_redirected_to aquariums_url
+    [aquarium_url(@private_tank), stock_aquarium_url(@private_tank), photos_aquarium_url(@private_tank)].each do |url|
+      get url
+      assert_redirected_to aquariums_url
+    end
   end
 
   test "the owner sees their private tank, marked private" do

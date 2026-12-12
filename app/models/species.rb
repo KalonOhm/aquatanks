@@ -1,4 +1,6 @@
 class Species < ApplicationRecord
+  include Favouritable
+
   CATEGORIES = %w[fish invertebrate plant amphibian].freeze
   WATER_TYPES = %w[freshwater brackish_water saltwater].freeze
 
@@ -14,6 +16,8 @@ class Species < ApplicationRecord
   # deleting a species also removes it from every tank
   has_many :aquarium_species, dependent: :destroy
   has_many :aquariums, through: :aquarium_species
+  has_many :planned_species, dependent: :destroy
+  has_many :planning_aquariums, through: :planned_species, source: :aquarium
   has_many :aliases, class_name: "SpeciesAlias", dependent: :destroy
 
   # Everything but a name is optional; views show only the fields that are filled in
@@ -24,6 +28,7 @@ class Species < ApplicationRecord
   # saves ~2200 species). Pictures that fail to load fall back to a placeholder in the view.
   validate :image_url_is_http
   before_validation :normalize_image_url
+  before_save :read_adult_length, if: :size_changed?
 
   # Every word of the term must appear somewhere in the common name, scientific
   # name or an alias, in any order and as part of a word: "amazon sword",
@@ -79,6 +84,31 @@ class Species < ApplicationRecord
   end
   private_class_method :name_matches, :name_condition
 
+  # Species that suit at least one of these tanks and won't outgrow it: the same rules as
+  # Aquarium#suits? and #outgrown_by?, in SQL. Tanks without a water type are left out.
+  def self.fitting(aquariums)
+    fits = aquariums.select(&:species_water).map do |tank|
+      right_water = unscoped.where(preferred_water: [nil, "", tank.species_water])
+      next right_water unless tank.size&.positive?
+
+      right_water.where(<<~SQL, gallons: tank.size, longest: tank.longest_fish_cm)
+        category NOT IN ('fish', 'amphibian')
+        OR CASE WHEN min_tank_gallons IS NULL
+                THEN adult_length_cm IS NULL OR adult_length_cm <= :longest
+                ELSE min_tank_gallons <= :gallons END
+      SQL
+    end
+    fits.empty? ? none : where(id: fits.reduce(:or).select(:id))
+  end
+
+  # Catalog species living alongside this one in at least two public tanks, most often first
+  def often_kept_with
+    tanks = AquariumSpecies.living.joins(:aquarium).where(species_id: id, aquariums: { public: true }).select(:aquarium_id)
+    self.class.official.where.not(id: id)
+      .joins(:aquarium_species).merge(AquariumSpecies.living).where(aquarium_species: { aquarium_id: tanks })
+      .group(:id).having("COUNT(*) >= 2").order(Arel.sql("COUNT(*) DESC"), :common_name)
+  end
+
   def official?
     user_id.nil?
   end
@@ -88,9 +118,10 @@ class Species < ApplicationRecord
   end
 
   # Official species are public. A custom one is seen by its owner and by anyone
-  # who can see a tank it's stocked in.
+  # who can see a tank it's stocked in or planned for.
   def visible_to?(user)
-    official? || (user.present? && user_id == user.id) || aquariums.visible_to(user).exists?
+    official? || (user.present? && user_id == user.id) ||
+      aquariums.visible_to(user).exists? || planning_aquariums.visible_to(user).exists?
   end
 
   def alias_names
@@ -113,6 +144,11 @@ class Species < ApplicationRecord
   end
 
   private
+
+    # A number to calculate with, from size text like "5.5 cm (2.2 in)"; nil when it can't be read
+    def read_adult_length
+      self.adult_length_cm = Units.longest_cm(size)
+    end
 
     # Protocol-relative URLs ("//upload.wikimedia.org/...") become https
     def normalize_image_url

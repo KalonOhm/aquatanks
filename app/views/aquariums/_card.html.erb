@@ -1,15 +1,28 @@
-<%# One tank in a list (All Tanks, a user's tanks) %>
-<div class="w-72 rounded-lg bg-white p-4 shadow dark:bg-neutral-700">
-  <%= tank_photo_tag aquarium, loading: "lazy", class: "w-full aspect-[4/3] object-cover rounded-lg mb-2" %>
-  <p class="text-xl">
-    <%= tank_volume(aquarium) %>
-    <% unless aquarium.public? %>
-      <span class="ml-1 align-middle rounded bg-gray-200 px-1.5 py-0.5 text-xs text-gray-700 dark:bg-neutral-600 dark:text-neutral-200">Private</span>
+<%# One tank in a list. owner: false leaves out whose it is, on a page about one person.
+    The whole card opens the tank. Load tanks with Aquarium.for_cards %>
+<% species_count = aquarium.aquarium_species.count { |entry| entry.count.positive? } %>
+<article class="card group relative flex flex-col overflow-hidden hover:border-control">
+  <%= tank_picture aquarium, loading: "lazy", class: "aspect-[5/2] w-full sm:aspect-[16/10]" %>
+  <% if can_favourite?(aquarium) %><div class="absolute right-2 top-2 z-10"><%= render "favourites/button", record: aquarium %></div><% end %>
+  <div class="flex flex-1 flex-col gap-2 p-4">
+    <h2 class="break-words font-display text-lg font-semibold leading-snug group-hover:text-primary">
+      <%= link_to aquarium.display_name, aquarium, class: "row-link rounded after:absolute after:inset-0" %>
+    </h2>
+    <% facts = [tank_volume(aquarium), ("#{species_count} species" if species_count.positive?)].compact %>
+    <% if facts.any? %><p class="text-sm text-muted"><%= facts.join(", ") %></p><% end %>
+    <div class="flex flex-wrap gap-2">
+      <%= water_badge aquarium.species_water %>
+      <% unless aquarium.public? %><span class="badge"><%= icon :lock, size: "h-3 w-3" %>Private</span><% end %>
+      <%# How full it is, for its owner only: nobody needs telling that a stranger's tank is overstocked %>
+      <% if aquarium.user == current_user %>
+        <% stocking = Stocking.new(aquarium, stocked: aquarium.aquarium_species) %>
+        <% if stocking.parts.any? %><span class="sr-only">Stocking:</span><%= stocking_badge stocking.band %><% end %>
+      <% end %>
+    </div>
+    <% if local_assigns.fetch(:owner, true) %>
+      <div class="mt-auto pt-1">
+        <%= link_to user_path(aquarium.user), class: "row-link relative z-10 inline-flex max-w-full items-center gap-2 rounded text-sm text-muted hover:text-ink hover:underline" do %><%= render "shared/user_avatar", user: aquarium.user, size: "h-6 w-6 text-xs" %><span class="truncate"><%= aquarium.user.name %></span><% end %>
+      </div>
     <% end %>
-  </p>
-  <p class="text-lg"><%= aquarium.water_type %> aquarium</p>
-  <p class="text-sm flex items-center gap-2">Owner: <%= avatar_tag aquarium.user, size: "w-6 h-6" %><%= link_to aquarium.user.name, user_path(aquarium.user), class: "text-teal-700 hover:text-teal-900 dark:text-teal-300 dark:hover:text-teal-100" %></p>
-  <button type="button" >
-    <%= link_to "See Details", aquarium, {:class => "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  "} %>
-  </button>
-</div>
+  </div>
+</article>

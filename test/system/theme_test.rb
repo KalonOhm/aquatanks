@@ -14,7 +14,7 @@ class ThemeTest < ApplicationSystemTestCase
 
     fill_in "Email", with: @user.email
     fill_in "Password", with: "secret123"
-    click_button "Login"
+    click_button "Log in"
     assert_text "Login successful"
     assert_selector "html.dark"
   end
@@ -23,12 +23,12 @@ class ThemeTest < ApplicationSystemTestCase
     visit login_url
     fill_in "Email", with: @user.email
     fill_in "Password", with: "secret123"
-    click_button "Login"
+    click_button "Log in"
     assert_text "Login successful"
 
     visit edit_user_url(@user)
-    select "Light", from: "Theme"
-    click_on "Save"
+    find(".segmented label", text: "Light").click
+    click_on "Save changes"
     assert_text "Profile saved."
     assert_no_selector "html.dark"
   end

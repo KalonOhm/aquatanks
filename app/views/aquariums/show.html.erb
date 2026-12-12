@@ -13,7 +13,9 @@
     <%= link_to "Edit", edit_aquarium_path(@aquarium), {:class => "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  "} %>
   </button>
   <span type="button" >
-    <%= button_to "Delete", @aquarium, method: :delete, class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  " %>
+    <%= button_to "Delete", @aquarium, method: :delete,
+          form: { data: { turbo_confirm: "Delete this tank, its stock list and its photos? This can't be undone." } },
+          class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  " %>
   </span>
 <%# Search-as-you-type: app/javascript/controllers/species_search_controller.js %>
 <div class="mt-8 max-w-xl"

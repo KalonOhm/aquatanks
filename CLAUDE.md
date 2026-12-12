@@ -7,7 +7,7 @@ Aquatanks is a Rails 8.1 app where users sign up, create aquariums (tanks), and 
 - Ruby 4.0, Rails 8.1 (upgraded from 7.0 in Oct 2026; `config.load_defaults` is still 7.0), SQLite3 (`db/development.sqlite3`, gitignored)
 - Hotwire (Turbo + Stimulus) via importmap — no Node/bundler for JS
 - Tailwind **v3** via `tailwindcss-rails` 3.x, with `tailwindcss-ruby` pinned to `~> 3.4` (`config/tailwind.config.js`, `app/assets/stylesheets/application.tailwind.css`). Moving to v4 means migrating the config into CSS. `application.css` (Sprockets, no Sass) holds a few plain-CSS rules
-- Phone apps: **Hotwire Native**, native shells around these same pages. A first Android app is in [android/](android/) (see [Android app](#android-app)); iOS isn't started. `hotwire_native_app?` (from turbo-rails) tells a controller or view that the request came from one
+- Phone apps: **Hotwire Native**, native shells around these same pages. First test apps are in [android/](android/) and [ios/](ios/) (see [Phone apps](#phone-apps)). `hotwire_native_app?` (from turbo-rails) tells a controller or view that the request came from one
 - Auth: hand-rolled sessions with `has_secure_password` (bcrypt) — no Devise
 - Tests: Minitest + Capybara/Selenium system tests (mostly scaffold-generated stubs)
 
@@ -26,9 +26,18 @@ Run `bin/dev` (not just `rails s`) so Tailwind classes added in views get compil
 
 **Windows (PowerShell):** the `bin/` scripts have no extension, so Windows doesn't know to run them with Ruby. Prefix them with `ruby` (e.g. `ruby bin/rails db:seed`). `bin/dev` is a shell script and doesn't work in PowerShell; run `ruby bin/rails server` and `ruby bin/rails tailwindcss:watch` in two terminals instead. Ruby lives in `C:\Ruby40-x64` (RubyInstaller, with its compiler tools already installed).
 
-## Android app
+## Phone apps
 
-Kotlin, in [android/](android/). Three native tabs (Tanks, Species, Me), each showing a Rails page with its own back stack ([MainTabs.kt](android/app/src/main/kotlin/com/aquatanks/app/MainTabs.kt)). Start the Rails server and an emulator, then in PowerShell:
+Both apps have three native tabs (Tanks, Species, Me), each showing a Rails page with its own back stack, and use the bundle id / application id `com.aquatanks.app`.
+
+- Each app has a `path-configuration.json` ([Android](android/app/src/main/assets/json/path-configuration.json), [iOS](ios/Aquatanks/path-configuration.json)) that decides by URL which pages open as modals (`/new`, `/edit`, `/sign-up`, a gallery photo) or replace the tab's first screen (`/me`, `/login`). A new form page outside those patterns needs a rule, in both files. They're the same apart from Android's `uri` property.
+- The layout leaves out the web nav in the app, so anything reachable only from the nav needs a link elsewhere. `users#show` shows Profile, FAQ and Logout there, and the login page a sign-up link.
+- Links must lead to HTML pages: a link straight to an image shows "Error loading page". That's why gallery photos have their own page (`aquariums#show_gallery_photo`) in the app.
+- `GET /me` is the signed-in user's own page at a fixed address, for the Me tab.
+
+### Android
+
+Kotlin, in [android/](android/); tabs are in [MainTabs.kt](android/app/src/main/kotlin/com/aquatanks/app/MainTabs.kt). Start the Rails server and an emulator, then in PowerShell:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
@@ -37,10 +46,12 @@ cd android; .\gradlew.bat installDebug
 
 Or open `android/` in Android Studio and press Run. The app loads `http://10.0.2.2:3000`, the emulator's address for this PC; use another server with `-PbaseUrl=...`.
 
-- [path-configuration.json](android/app/src/main/assets/json/path-configuration.json) decides by URL which pages open as modals (`/new`, `/edit`, `/sign-up`, a gallery photo) or replace the tab's first screen (`/me`, `/login`). A new form page outside those patterns needs a rule.
-- The layout leaves out the web nav in the app, so anything reachable only from the nav needs a link elsewhere. `users#show` shows Profile, FAQ and Logout there, and the login page a sign-up link.
-- Links must lead to HTML pages: a link straight to an image shows "Error loading page". That's why gallery photos have their own page (`aquariums#show_gallery_photo`) in the app.
-- `GET /me` is the signed-in user's own page at a fixed address, for the Me tab.
+### iOS
+
+Swift, in [ios/](ios/), on Hotwire Native iOS (Swift package, pinned in `project.yml`); tabs are in [Tabs.swift](ios/Aquatanks/Tabs.swift). Needs a Mac with Xcode. Start `bin/dev`, open `ios/Aquatanks.xcodeproj` in Xcode, pick an iPhone simulator and press Run. The simulator shares the Mac's network, so the app loads `http://localhost:3000`; use another server by changing the `BASE_URL` build setting (or `xcodebuild ... BASE_URL=http://192.168.1.20:3000`). A real iPhone needs your Apple developer team picked under Signing & Capabilities, and a server address it can reach.
+
+- `Aquatanks.xcodeproj` is generated by [XcodeGen](https://github.com/yonaskolb/XcodeGen) from [project.yml](ios/project.yml): change settings, files or the package version there, run `xcodegen` in `ios/` (`brew install xcodegen`), and commit both. Edits made only in Xcode's project settings are lost on the next generate.
+- Forms open as modals with a Done button (iPhones have no system back button). Plain `http` is allowed only to local addresses (`NSAllowsLocalNetworking`), so production needs HTTPS.
 
 ## Domain model
 

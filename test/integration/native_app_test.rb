@@ -3,6 +3,7 @@ require "test_helper"
 # Requests from the Hotwire Native phone apps, recognised by their user agent
 class NativeAppTest < ActionDispatch::IntegrationTest
   NATIVE = { "User-Agent" => "Hotwire Native Android; Turbo Native Android" }
+  IOS = { "User-Agent" => "Mozilla/5.0 (iPhone) Hotwire Native iOS; Turbo Native iOS; bridge-components: []" }
 
   setup { @user = User.create!(name: "tankowner", email: "owner@ex.com", password: "secret123") }
 
@@ -29,6 +30,13 @@ class NativeAppTest < ActionDispatch::IntegrationTest
 
     get user_url(@user)
     assert_select "header", 1
+  end
+
+  test "the iOS app is recognised as a phone app too" do
+    log_in headers: IOS, to: me_url
+    assert_in_delta 30.days.from_now, session_cookie_expiry, 1.minute
+    get me_url, headers: IOS
+    assert_select "header", 0
   end
 
   test "a guest opening the Me tab gets the login page, with a way to sign up" do

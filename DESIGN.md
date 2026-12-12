@@ -29,7 +29,7 @@ Possible next steps that follow naturally from the data, but aren't committed to
 Decided in Dec 2026: the App Store and Google Play apps will be **Hotwire Native** shells around this Rails app, so each screen is built once for web, iOS and Android. Settled after trying the Android test app on a real phone (a Pixel 11 Pro XL). Expo (React Native) with Rails as its API was the alternative: better for offline logging, but it meant rebuilding every screen.
 
 1. **Android test app:** built in Dec 2026, in `android/`. Login, native tabs, tank pages, species search, and photos from the camera or library work in the emulator, and it runs on a real phone over USB.
-2. **Next:** the same for **iOS**, which needs Xcode on a Mac.
+2. **iOS test app:** started in Dec 2026, in `ios/`, matching the Android one (same tabs, path rules and icons). It builds for the simulator, but hasn't been run yet: the Mac's Xcode install was missing its Simulator app.
 3. The redesign, with its phone tab bar drawn natively in the apps.
 
 Known rough edges in the test app:

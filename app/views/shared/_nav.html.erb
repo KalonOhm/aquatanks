@@ -1,9 +1,11 @@
-<header class="sticky top-0 z-10 bg-teal-700 text-white dark:bg-teal-500 dark:text-cyan-100">
+<header data-controller="menu" class="sticky top-0 z-10 bg-teal-700 text-white dark:bg-teal-500 dark:text-cyan-100">
   <section class="mx-auto flex max-w-4xl items-center justify-between p-4">
     <h1 class="text-3xl font-semibold"> <%= link_to 'Aquatanks 🐠', root_path %> </h1>
     <div>
       <button
         id="hamburger-button"
+        data-menu-target="button"
+        data-action="menu#toggle"
         class="relative h-8 w-8 cursor-pointer text-3xl md:hidden"
       >
         <div
@@ -26,6 +28,8 @@
     </div>
   </section>
   <section id="mobile-menu"
+        data-menu-target="panel"
+        data-action="click->menu#toggle"
         class="top-68 justify-content-center absolute hidden w-full origin-top animate-open-menu flex-col bg-black text-5xl"
   >
     <nav class="flex min-h-screen flex-col items-center py-8" aria-label="mobile">

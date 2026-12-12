@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<%# For pages rebuilt on the design system; the rest still use application.html.erb %>
+<html class="sm:scroll-smooth <%= 'dark' if preferences.theme == 'dark' %>">
+  <head>
+    <%= render "layouts/head" %>
+  </head>
+  <body class="min-h-screen bg-page text-ink antialiased <%= body_tab_bar_space %>">
+    <%= render "shared/top_bar", user: current_user, active: nav_section unless hotwire_native_app? %>
+    <%= render "shared/toasts" %>
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <%= yield %>
+    </main>
+    <%= render "shared/site_footer" %>
+    <%= render "shared/confirm_dialog" %>
+  </body>
+</html>

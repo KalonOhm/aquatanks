@@ -6,6 +6,9 @@ Rails.application.routes.draw do
   end
   resources :aquariums do
     member do
+      # The tank page's other tabs; Overview is the tank's own address
+      get 'stock'
+      get 'photos'
       # Uploaded pictures are served through these, not Active Storage's routes (see ApplicationController#send_photo)
       get 'photo/:variant', action: :photo, as: :photo
       # The tank's gallery: view one photo, upload more, delete one, or make one the main photo

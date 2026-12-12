@@ -12,21 +12,45 @@ class StockingTest < ActionDispatch::IntegrationTest
     post add_species_aquarium_url(@tank), params: { species_id: species(:two).id, count: 3 }
     post add_species_aquarium_url(@tank), params: { species_id: species(:one).id }
 
+    assert_redirected_to stock_aquarium_url(@tank)
+    follow_redirect!
+    assert_equal ["Fish", "Plants"], css_select("h2").map(&:text)
+    assert_select "section", /Plants\s+1 species, 3 plants/
+    assert_select ".stepper output", "3"
+
     get aquarium_url(@tank)
-    assert_equal ["Fish", "Plants"], css_select("h2").map(&:text) - ["Gallery"]
-    assert_match "3 × ", response.body
+    assert_select "#stock-summary dt", /Plants\s*1 species, 3 plants/
   end
 
   test "the add form searches with the tank's water type" do
-    get aquarium_url(@tank)
+    get stock_aquarium_url(@tank)
     assert_select "[data-controller='species-search'][data-species-search-water-value='freshwater']"
-    assert_select "input[type=submit][value='Add to Tank'][disabled]"
+    assert_select "input[type=submit][value='Add to tank'][disabled]"
   end
 
-  test "a plant at zero says none left" do
+  test "a species at zero moves to Died out, and can be restocked" do
+    entry = @tank.aquarium_species.create!(species: species(:two), count: 1)
+    delete remove_species_aquarium_url(@tank), params: { aquarium_species_id: entry.id }
+    follow_redirect!
+    assert_select "#died-out .row", 1
+    assert_select ".stepper", 0
+
+    post add_species_aquarium_url(@tank), params: { species_id: species(:two).id }
+    follow_redirect!
+    assert_select "#died-out", 0
+    assert_select ".stepper output", "1"
+  end
+
+  test "visitors see the stock without any controls" do
+    @tank.aquarium_species.create!(species: species(:one), count: 4)
     @tank.aquarium_species.create!(species: species(:two), count: 0)
+    delete logout_url
+    get stock_aquarium_url(@tank)
+    assert_select "#tank_tab .row", 2
+    assert_select "#tank_tab form", 0
     get aquarium_url(@tank)
-    assert_match "(none left)", response.body
+    assert_select "a[href=?]", edit_aquarium_path(@tank), count: 0
+    assert_select "main form", 0
   end
 
   test "stock that doesn't suit the tank's water is flagged" do
@@ -35,6 +59,8 @@ class StockingTest < ActionDispatch::IntegrationTest
     @tank.aquarium_species.create!(species: species(:one), count: 1)
 
     get aquarium_url(@tank)
+    assert_match "1 stocked species prefers different water", response.body
+    get stock_aquarium_url(@tank)
     assert_match "1 stocked species prefers different water", response.body
     assert_match "Prefers saltwater; this is a freshwater tank.", response.body
     assert_select "p", text: /Prefers freshwater/, count: 0

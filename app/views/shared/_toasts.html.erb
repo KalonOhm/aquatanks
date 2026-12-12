@@ -1,0 +1,14 @@
+<%# Flash messages, floating so they're seen however far down the page is. Notices
+    fade after a few seconds; alerts stay until closed. The random id makes each new
+    message a new element when Turbo updates the page in place. %>
+<div class="toasts">
+  <% flash.each do |type, message| %>
+    <% alert = type == "alert" %>
+    <%= tag.div id: "toast-#{SecureRandom.hex(4)}", class: ["alert toast", alert ? "alert-danger" : "alert-success"], role: alert ? "alert" : "status",
+          data: { controller: "toast", toast_seconds_value: (alert ? 0 : 5), turbo_temporary: true } do %>
+      <%= icon alert ? :alert : :check %>
+      <p class="flex-1"><%= message %></p>
+      <button type="button" data-action="toast#close" aria-label="Dismiss"><%= icon :x, size: "h-4 w-4" %></button>
+    <% end %>
+  <% end %>
+</div>

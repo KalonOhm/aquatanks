@@ -14,8 +14,8 @@ class SpeciesSearchTest < ApplicationSystemTestCase
   end
 
   test "typing finds species, tank's water first, and picking one adds it" do
-    visit aquarium_url(@tank)
-    assert_button "Add to Tank", disabled: true
+    visit stock_aquarium_url(@tank)
+    assert_button "Add to tank", disabled: true
 
     fill_in "Add a species", with: "black"
     within "[data-species-search-target='results']" do
@@ -25,16 +25,18 @@ class SpeciesSearchTest < ApplicationSystemTestCase
       click_on "Black urchin"
     end
 
-    fill_in "count", with: 2
-    click_on "Add to Tank"
+    fill_in "How many", with: 2
+    click_on "Add to tank"
     assert_text "Added 2 Black urchin."
     assert_selector "h2", text: "Invertebrates"
+    assert_field "Add a species", with: "" # cleared, ready for the next one
+    assert_button "Add to tank", disabled: true
   end
 
   test "shows when nothing matches" do
-    visit aquarium_url(@tank)
+    visit stock_aquarium_url(@tank)
     fill_in "Add a species", with: "zzzz"
     assert_text "No matches"
-    assert_button "Add to Tank", disabled: true
+    assert_button "Add to tank", disabled: true
   end
 end

@@ -1,17 +1,11 @@
-<%# Signed-in navigation on phones, below md. The page places it (fixed to the bottom).
-    active: :home, :explore, :favourites or :me. Log and Favourites have no pages yet. %>
-<% item = ->(name, label, icon_name, path) do %>
-  <%= link_to path, class: "tab-bar-item", aria: { current: ("page" if local_assigns[:active] == name) } do %>
-    <%= icon icon_name, size: "h-6 w-6" %><%= label %>
+<%# Signed-in navigation on phones, below md (shared/site_footer fixes it to the bottom).
+    active: :home, :tanks, :species or :me. The planned raised Log button and Favourites
+    join it when those features exist (see Mobile in DESIGN.md). %>
+<nav class="tab-bar" aria-label="Main, phone">
+  <% [[:home, "Home", :home, root_path], [:tanks, "Tanks", :droplet, aquariums_path],
+      [:species, "Species", :fish, species_index_path], [:me, "Me", :user, me_path]].each do |name, label, icon_name, path| %>
+    <%= link_to path, class: "tab-bar-item", aria: { current: ("page" if local_assigns[:active] == name) } do %>
+      <%= icon icon_name, size: "h-6 w-6" %><%= label %>
+    <% end %>
   <% end %>
-<% end %>
-<nav class="tab-bar" aria-label="Main">
-  <% item.(:home, "Home", :home, root_path) %>
-  <% item.(:explore, "Explore", :compass, species_index_path) %>
-  <button type="button" class="tab-bar-item text-ink">
-    <span class="-mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-on ring-4 ring-surface"><%= icon :plus, size: "h-6 w-6" %></span>
-    Log
-  </button>
-  <% item.(:favourites, "Favourites", :starfish, "#") %>
-  <% item.(:me, "Me", :user, me_path) %>
 </nav>

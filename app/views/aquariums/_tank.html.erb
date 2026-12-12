@@ -1,0 +1,59 @@
+<%# Around every tab of the tank page: the header, key facts and the tabs.
+    render layout: "tank", locals: { tab: :stock } do … end %>
+<% owner = current_user == @aquarium.user %>
+<% content_for :title, @aquarium.display_name %>
+<%# After an action the page updates in place, without jumping to the top %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+
+<div class="space-y-5">
+  <%= tank_picture @aquarium, variant: :large, wide: true, class: "w-full rounded-2xl #{tank_photo?(@aquarium) ? 'h-56 sm:h-80' : 'h-28 sm:h-36'}" %>
+
+  <div class="flex items-start justify-between gap-4">
+    <div class="min-w-0 space-y-2.5">
+      <h1 class="page-title break-words"><%= @aquarium.display_name %></h1>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
+        <%= link_to user_path(@aquarium.user), class: "link flex items-center gap-2" do %><%= render "shared/user_avatar", user: @aquarium.user, size: "h-7 w-7 text-xs" %><%= @aquarium.user.name %><% end %>
+        <%= water_badge @aquarium.species_water %>
+        <% unless @aquarium.public? %><span class="badge"><%= icon :lock, size: "h-3 w-3" %>Private</span><% end %>
+        <% if (date = setup_date(@aquarium)) %><span><%= date %></span><% end %>
+      </div>
+    </div>
+    <% if owner %>
+      <div class="flex flex-none gap-2">
+        <%= link_to edit_aquarium_path(@aquarium), class: "btn btn-secondary max-sm:w-10 max-sm:px-0", aria: { label: "Edit tank" } do %><%= icon :pencil, size: "h-4 w-4" %><span class="max-sm:hidden">Edit</span><% end %>
+        <%= tag.details class: "menu", data: menu_data do %>
+          <summary class="btn btn-secondary btn-icon" aria-label="More actions for this tank"><%= icon :more %></summary>
+          <div class="menu-panel">
+            <%= button_to aquarium_path(@aquarium), method: :delete, class: "menu-item menu-item-danger",
+                  form: { data: { turbo_confirm: "Delete this tank, its stock list and its photos? This can't be undone." } },
+                  data: { confirm_label: "Delete tank", action: "menu-dropdown#close" } do %><%= icon :trash %>Delete tank<% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @aquarium.description.present? %><p class="max-w-prose break-words"><%= @aquarium.description %></p><% end %>
+
+  <% facts = { "Volume" => tank_volume(@aquarium), "Filter" => @aquarium.filter, "Substrate" => @aquarium.substrate,
+               "Plants" => { true => "Live plants", false => "Artificial or none" }[@aquarium.plants] }.compact_blank %>
+  <% if facts.any? %>
+    <dl class="stats">
+      <% facts.each do |term, value| %><div class="stat"><dt><%= term %></dt><dd><%= value %></dd></div><% end %>
+    </dl>
+  <% end %>
+
+  <%# Only the tabs swap inside the frame; every other link and form in it works on the whole page %>
+  <%= turbo_frame_tag "tank_tab", target: "_top", class: "block space-y-6" do %>
+    <nav class="tabs sticky top-0 z-20 bg-page" aria-label="Tank">
+      <% [[:overview, "Overview", aquarium_path(@aquarium)],
+          [:stock, "Stock", stock_aquarium_path(@aquarium), @stock_by_category.sum { |_, entries| entries.size }],
+          [:photos, "Photos", photos_aquarium_path(@aquarium), @aquarium.gallery_photos.size]].each do |name, label, path, count| %>
+        <%= link_to path, class: "tab", aria: { current: ("page" if name == tab) }, data: tank_tab_data do %>
+          <%= label %><% if count %><span class="badge"><%= count %></span><% end %>
+        <% end %>
+      <% end %>
+    </nav>
+    <%= yield %>
+  <% end %>
+</div>

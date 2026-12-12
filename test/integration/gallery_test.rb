@@ -11,10 +11,10 @@ class GalleryTest < ActionDispatch::IntegrationTest
 
   test "the owner uploads several photos and they show on the tank page" do
     post gallery_photos_aquarium_url(@tank), params: { photos: [image, image] }
-    assert_redirected_to aquarium_url(@tank)
+    assert_redirected_to photos_aquarium_url(@tank)
     assert_equal 2, @tank.reload.gallery_photos.count
 
-    get aquarium_url(@tank)
+    get photos_aquarium_url(@tank)
     assert_select "#gallery img[src*='/gallery/']", 2
     assert_select "#gallery a[href$='/full']", 2
   end
@@ -62,9 +62,9 @@ class GalleryTest < ActionDispatch::IntegrationTest
     delete logout_url
     sign_in_new_user(name: "stranger")
 
-    get aquarium_url(@tank)
+    get photos_aquarium_url(@tank)
     assert_select "#gallery img", 1
-    assert_select "#gallery form", 0
+    assert_select "#tank_tab form", 0
     get gallery_photo_aquarium_url(@tank, photo.id, :thumb)
     assert_response :success
 

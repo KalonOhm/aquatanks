@@ -1,0 +1,9 @@
+<% if @mismatched.any? %>
+  <div class="alert alert-warning">
+    <%= icon :alert %>
+    <p>
+      <%= pluralize(@mismatched.size, "stocked species", plural: "stocked species") %> <%= @mismatched.size == 1 ? "prefers" : "prefer" %> different water
+      from this <%= @aquarium.water_type.downcase %> tank: <%= @mismatched.map { |entry| species_name(entry.species) }.to_sentence %>.
+    </p>
+  </div>
+<% end %>

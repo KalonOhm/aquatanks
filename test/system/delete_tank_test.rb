@@ -11,12 +11,23 @@ class DeleteTankTest < ApplicationSystemTestCase
     assert_text "Login successful"
 
     visit aquarium_url(tank)
-    dismiss_confirm(/Delete this tank/) { click_button "Delete" }
+    open_delete_dialog
+    within("dialog") { click_button "Cancel" }
+    assert_no_selector "dialog[open]"
     assert_current_path aquarium_path(tank)
     assert Aquarium.exists?(tank.id)
 
-    accept_confirm(/Delete this tank/) { click_button "Delete" }
+    open_delete_dialog
+    within("dialog") { click_button "Delete tank" }
     assert_text "Aquarium was successfully destroyed."
     assert_not Aquarium.exists?(tank.id)
+  end
+
+  private
+
+  def open_delete_dialog
+    find("summary[aria-label='More actions for this tank']").click
+    click_button "Delete tank"
+    assert_selector "dialog[open]", text: "Delete this tank"
   end
 end

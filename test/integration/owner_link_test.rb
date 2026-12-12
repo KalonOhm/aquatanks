@@ -12,6 +12,6 @@ class OwnerLinkTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", user_path(owner), text: owner.name
 
     get aquarium_url(tank)
-    assert_select "h1 a[href=?]", user_path(owner), text: owner.name
+    assert_select "main a[href=?]", user_path(owner), text: /#{owner.name}/
   end
 end

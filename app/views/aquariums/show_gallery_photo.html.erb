@@ -1,2 +1,3 @@
+<% content_for :title, @aquarium.display_name %>
 <%= image_tag gallery_photo_aquarium_path(@aquarium, @photo.id, :full),
-      alt: "Photo of #{@aquarium.user.name}'s aquarium", class: "mx-auto my-4 max-w-full rounded-lg" %>
+      alt: "Photo of #{@aquarium.display_name}", class: "mx-auto max-w-full rounded-xl" %>

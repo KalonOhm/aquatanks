@@ -17,7 +17,7 @@ Aquatanks is a place to record home aquariums and what lives in them.
 ### Planned / open work
 
 - **Photos of stocked species.** Tank photos, galleries and avatars are done (Active Storage, see CLAUDE.md). Still to come: the owner's own photos of a stocked species, attached to its `aquarium_species` entry. Gallery captions would be a small addition.
-- **Visual redesign and the features planned with it.** See [Redesign roadmap](#redesign-roadmap) below (planned Dec 2026; only the design system is built).
+- **Visual redesign and the features planned with it.** See [Redesign roadmap](#redesign-roadmap) below (planned Dec 2026, partly built).
 
 Possible next steps that follow naturally from the data, but aren't committed to:
 
@@ -34,7 +34,7 @@ Decided in Dec 2026: the App Store and Google Play apps will be **Hotwire Native
 
 Known rough edges in the test app:
 
-- The title bar says "Aquatanks" on every screen, because every page has the same `<title>`, and its colours are Android's defaults rather than the site's.
+- The title bar says "Aquatanks" except on the redesigned pages, which name themselves, and its colours are Android's defaults rather than the site's.
 - The "Login successful" message doesn't show: the app loads `/me` twice after login, and the first load uses it up.
 
 Logins last 30 days from the last visit in the apps.
@@ -50,14 +50,17 @@ Logins last 30 days from the last visit in the apps.
 
 ## Redesign roadmap
 
-Planned in Dec 2026. The design system is built; no page uses it yet. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
+Planned in Dec 2026. The design system, the navigation and the tank page's layout are built; other pages still have the old look. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
 
 ### Order of work
 
 Each step includes its phone layout.
 
-1. **Design system** (below), with a dev-only style-guide page that shows every component in light and dark, plus the new nav (desktop top bar and phone tab bar). **Built in Dec 2026** at `/style-guide`; the new nav is previewed there and goes live with the first redesigned page.
-2. **Tank page**, with the tank `name` and setup date columns, the stocking meter and planned stock.
+1. **Design system** (below), with a dev-only style-guide page that shows every component in light and dark, plus the new nav (desktop top bar and phone tab bar). **Built in Dec 2026** at `/style-guide`; the new nav is live on every page, without Favourites, Log and Explore until those exist. Until then the phone tab bar is Home · Tanks · Species · Me.
+2. **Tank page.**
+   - **Built in Dec 2026:** Overview, Stock and Photos tabs, name, setup date, description, and the redesigned new/edit forms.
+   - **Next:** the stocking meter, size warnings and planned stock.
+   - **Left for later:** "Copy as new tank", swiping stock rows, and the photo header shrinking to a small bar on phones (the tabs do stick to the top). Stages and the Logbook tab come with the logbook.
 3. Species page, species catalog (with favourites and "Add to tank"), users' tank pages, profile settings with themes, guest home with global search.
 4. **Logbook**: entries, reminders, charts, tank stages and cycling mode; CSV import after that.
 5. Logged-in dashboard, once the logbook exists.
@@ -227,7 +230,7 @@ Every page above has a phone layout (below the `md` breakpoint); tablets and up 
 - **Catalog page** (`/species`): a search box plus category and water filters, all plain GET parameters (`q`, `category`, `water`), so a filtered list can be bookmarked or shared.
 - **Water mismatches:** each stocked species whose preferred water isn't the tank's is flagged on the tank page, with a banner naming the living ones (`Aquarium#suits?`).
 - **Tank page:** the owner adds species through a search-as-you-type box instead of a dropdown of every species. A Stimulus controller ([species_search_controller.js](app/javascript/controllers/species_search_controller.js)) asks `GET /search_species?term=&water=` as you type. Species suited to the tank's water come first; the rest are flagged "doesn't match this tank's water" but can still be added. Picking a result fills a hidden `species_id` and enables the Add button.
-- **Stocked list:** grouped under Fish / Invertebrates / Plants / Amphibians headings, alphabetical within each. A species at 0 is greyed out: "population collapsed" for animals, "none left" for plants.
+- **Stocked list:** grouped under Fish / Invertebrates / Plants / Amphibians headings, alphabetical within each. A species at 0 moves to a collapsed "Died out" section with a Restock button.
 - **Search rule** (`Species.search`): every word typed has to appear somewhere in the common name, scientific name or an alias, as part of a word and in any order. A word that matches no name at all is treated as a typo and swapped for the closest-spelled catalog words (`Species.similar_words`: Levenshtein distance 1 for 4–7 letters, 2 for 8+, words under 4 letters aren't fuzzed), so "anubius" finds Anubias. It's a closest-spelling check in Ruby over the catalog's words, cheap at a few thousand words; SQLite trigram full-text search is the upgrade if the catalog grows a lot.
 
 ## User preferences

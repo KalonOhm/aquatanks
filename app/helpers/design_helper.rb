@@ -36,6 +36,19 @@ module DesignHelper
       aria: { hidden: true }, class: ["flex-none", size, options.delete(:class)], **options
   end
 
+  # Which navigation link to mark as current
+  def nav_section
+    return :home if current_page?(root_path)
+    return :me if current_page?(me_path) || (controller_name == "users" && @user&.persisted? && @user == current_user)
+
+    { "aquariums" => :tanks, "species" => :species }[controller_name]
+  end
+
+  # Room at the end of the page for the tab bar fixed over it on phones
+  def body_tab_bar_space
+    "pb-20 md:pb-0" if logged_in? && !hotwire_native_app?
+  end
+
   # For a <details class="menu"> dropdown: closes it on Escape, an outside click or leaving the page
   def menu_data
     { controller: "menu-dropdown",
@@ -57,13 +70,14 @@ module DesignHelper
   end
 
   # Stands in for a missing tank photo: rippling water in the water type's colour
-  def tank_placeholder(water, **options)
+  # (wide: for a banner rather than a card, so the waves aren't stretched)
+  def tank_placeholder(water, wide: false, **options)
     colours = WATER_STYLES.dig(water, 2) || "bg-sunken text-muted"
     waves = [60, 85, 110, 135].each_with_index.map do |y, i|
-      tag.path d: "M-40 #{y}q25 -14 50 0t50 0 50 0 50 0 50 0 50 0", transform: "translate(#{i * -17} 0)", opacity: 0.16 + i * 0.1
+      tag.path d: "M-40 #{y}q25 -14 50 0t#{Array.new(wide ? 25 : 5, '50 0').join(' ')}", transform: "translate(#{i * -17} 0)", opacity: 0.16 + i * 0.1
     end
     tag.div class: ["overflow-hidden", colours, options.delete(:class)], **options do
-      tag.svg safe_join(waves), viewBox: "0 0 200 150", preserveAspectRatio: "xMidYMid slice",
+      tag.svg safe_join(waves), viewBox: (wide ? "0 30 1200 120" : "0 0 200 150"), preserveAspectRatio: "xMidYMid slice",
         fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round",
         aria: { hidden: true }, class: "h-full w-full"
     end

@@ -1,6 +1,6 @@
-<%# The redesigned desktop and guest navigation; replaces shared/_nav as pages are rebuilt.
-    user: who's signed in, or nil for a guest. active: :tanks, :species or :favourites.
-    Favourites has no page yet. %>
+<%# Navigation on desktop, and for guests on phones too (signed-in phones also get shared/tab_bar).
+    user: who's signed in, or nil for a guest. active: :tanks or :species.
+    Favourites joins it when that feature exists. %>
 <% current = ->(name) { { current: ("page" if local_assigns[:active] == name) } } %>
 <header class="top-bar">
   <div class="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
@@ -14,10 +14,10 @@
     <% end %>
 
     <nav class="ml-auto flex items-center gap-1" aria-label="Main">
+      <%= link_to icon(:search), species_index_path, class: "btn btn-ghost btn-icon md:hidden", aria: { label: "Search species" } %>
       <div class="hidden items-center gap-1 md:flex">
         <%= link_to "Tanks", aquariums_path, class: "nav-link", aria: current[:tanks] if user %>
         <%= link_to "Species", species_index_path, class: "nav-link", aria: current[:species] %>
-        <%= link_to "Favourites", "#", class: "nav-link", aria: current[:favourites] if user %>
       </div>
       <% if user %>
         <%= tag.details class: "menu ml-1", data: menu_data do %>

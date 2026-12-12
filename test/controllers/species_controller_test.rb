@@ -60,7 +60,7 @@ class SpeciesControllerTest < ActionDispatch::IntegrationTest
     user = sign_in_new_user
     tank = user.aquariums.create!(size: 20, water_type: "Freshwater")
     post species_index_url, params: { aquarium_id: tank.id, species: custom_attrs }
-    assert_redirected_to aquarium_url(tank)
+    assert_redirected_to stock_aquarium_url(tank)
     assert_equal ["Homebred guppy"], tank.species.pluck(:common_name)
   end
 

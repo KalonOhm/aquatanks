@@ -1,6 +1,8 @@
 <%# Everything in <head>, shared by the layouts %>
-<title>Aquatanks</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<%# content_for :title names the page. The phone apps show it in their title bar, so it's on its own there %>
+<title><%= safe_join([content_for(:title), ("Aquatanks" unless hotwire_native_app? && content_for?(:title))].compact, " · ") %></title>
+<%= yield :head %>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="aquatanks-theme" content="<%= preferences.theme %>">
 <script>
   // Sets the "dark" class on <html> from the theme in the meta tag above.

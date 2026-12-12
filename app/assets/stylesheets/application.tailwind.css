@@ -141,10 +141,11 @@
   .segmented input:focus-visible + span { @apply ring-2 ring-primary; }
 
   /* The real file input covers the zone, so clicking and dropping both work without JavaScript */
-  .dropzone { @apply relative flex flex-col items-center gap-1 rounded-xl border-2 border-dashed border-control/70 bg-surface px-6 py-8 text-center text-sm text-muted; }
+  .dropzone { @apply relative flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-control/70 bg-surface px-6 py-8 text-center text-sm text-muted; }
   .dropzone:hover, .dropzone:focus-within, .dropzone.is-over { @apply border-primary bg-primary-soft; }
   .dropzone input { @apply absolute inset-0 h-full w-full cursor-pointer opacity-0; }
 
+  .stepper form { @apply contents; }
   .stepper { @apply inline-flex items-center rounded-lg border border-control/60 bg-surface; }
   .stepper button { @apply flex h-9 w-9 items-center justify-center rounded-lg text-primary outline-none hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary; }
   .stepper output { @apply min-w-[2rem] text-center text-sm font-semibold tabular-nums; }
@@ -165,6 +166,11 @@
   .badge-danger { @apply bg-danger-soft text-danger; }
 
   .avatar { @apply inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-primary object-cover text-sm font-semibold text-primary-on; }
+
+  .disclosure > summary { @apply flex cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-primary; }
+  .disclosure > summary::-webkit-details-marker { display: none; }
+  .disclosure > summary > svg { @apply transition-transform; }
+  .disclosure[open] > summary > svg { @apply rotate-90; }
 
   .rows { @apply divide-y divide-line; }
   .row { @apply flex items-center gap-3 px-4 py-3; }
@@ -197,6 +203,10 @@
   .alert-warning { @apply border-warning/30 bg-warning-soft text-warning; }
   .alert-danger { @apply border-danger/30 bg-danger-soft text-danger; }
 
+  /* Floating flash messages: above the tab bar on phones, top right on desktop */
+  .toasts { @apply pointer-events-none fixed inset-x-4 bottom-20 z-40 flex flex-col gap-2 md:inset-x-auto md:bottom-auto md:right-6 md:top-20 md:w-96; }
+  .toast { @apply pointer-events-auto shadow-xl; }
+
   .dialog { @apply w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-6 text-ink shadow-2xl; }
   .dialog::backdrop { background: rgb(3 10 22 / 0.6); }
 
@@ -205,17 +215,8 @@
   .nav-link { @apply rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-sunken hover:text-ink; }
   .nav-link[aria-current] { @apply text-primary; }
   /* Clears the home indicator on phones without a button */
-  .tab-bar { @apply grid grid-cols-5 items-end border-t border-line bg-surface px-1 pt-1; padding-bottom: calc(0.25rem + env(safe-area-inset-bottom)); }
+  .tab-bar { @apply grid auto-cols-fr grid-flow-col items-end border-t border-line bg-surface px-1 pt-1; padding-bottom: calc(0.25rem + env(safe-area-inset-bottom)); }
   .tab-bar-item { @apply flex min-h-[3rem] flex-col items-center justify-center gap-0.5 rounded-lg text-[0.6875rem] font-medium text-muted; }
   .tab-bar-item[aria-current] { @apply text-primary; }
 }
 
-@layer utilities {
-  .section-min-height {
-    min-height: calc(100vh - 68px)
-  }
-
-  .toggle-btn {
-    @apply [&>div::before]:translate-y-0 [&>div::before]:rotate-45 [&>div::after]:translate-y-0 [&>div::after]:-rotate-45 [&>div]:bg-transparent [&>div]:rotate-[720deg]
-  }
-}

@@ -70,7 +70,7 @@ class SpeciesController < ApplicationController
         aquarium&.aquarium_species&.create!(species: @species, count: 1)
         format.html do
           if aquarium
-            redirect_to aquarium, notice: "Added your custom species #{@species.common_name.presence || @species.taxonomic_name}."
+            redirect_to stock_aquarium_path(aquarium), notice: "Added your custom species #{@species.common_name.presence || @species.taxonomic_name}."
           else
             redirect_to species_url(@species), notice: "Custom species added."
           end

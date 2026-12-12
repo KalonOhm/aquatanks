@@ -7,6 +7,7 @@ class Aquarium < ApplicationRecord
   }.freeze
 
   include HasPhoto
+  include SetupDate
 
   belongs_to :user
   # The tank's profile picture: card size for lists, large for the tank page
@@ -19,8 +20,16 @@ class Aquarium < ApplicationRecord
   has_many :aquarium_species, dependent: :destroy
   has_many :species, through: :aquarium_species
 
+  validates :name, length: { maximum: 60 }
+  validates :description, length: { maximum: 280 }
+
   # Public tanks, plus the viewer's own private ones
   scope :visible_to, ->(user) { where(public: true).or(where(user_id: user&.id)) }
+
+  # The name its owner gave it, or "Kalon's aquarium" for a tank without one
+  def display_name
+    name.presence || "#{user.name}'s aquarium"
+  end
 
   # The tank's water type in Species#preferred_water form: "Brackish Water" => "brackish_water"
   def species_water

@@ -55,8 +55,10 @@ class NativeAppTest < ActionDispatch::IntegrationTest
     assert_redirected_to aquariums_url
 
     log_in headers: NATIVE, to: me_url
-    get aquarium_url(tank), headers: NATIVE
+    get photos_aquarium_url(tank), headers: NATIVE
     assert_select "a[href='#{page}']"
+    assert_select "title", tank.display_name # the app's title bar
+    assert_select "a.tab[data-turbo-action=replace]:not([data-turbo-frame])", 3
     get page, headers: NATIVE
     assert_select "img[src='#{gallery_photo_aquarium_path(tank, tank.gallery_photos.first.id, :full)}']"
   end

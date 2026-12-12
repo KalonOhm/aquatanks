@@ -1,5 +1,7 @@
-<% if user.avatar.attached? %>
-  <%= image_tag avatar_user_path(user, :small, v: user.avatar.blob.id), alt: "", class: "avatar" %>
+<%# Decorative: the user's name should be next to it. size: Tailwind classes to change its size %>
+<% size = local_assigns[:size] %>
+<% if user.avatar.attached? && user.avatar.blob.persisted? %>
+  <%= image_tag avatar_user_path(user, :small, v: user.avatar.blob.id), alt: "", class: ["avatar", size] %>
 <% else %>
-  <span class="avatar" aria-hidden="true"><%= user.name.to_s.first.to_s.upcase %></span>
+  <span class="avatar <%= size %>" aria-hidden="true"><%= user.name.to_s.first.to_s.upcase %></span>
 <% end %>

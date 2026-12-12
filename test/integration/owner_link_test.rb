@@ -6,10 +6,7 @@ class OwnerLinkTest < ActionDispatch::IntegrationTest
     tank = owner.aquariums.create!(size: 20, water_type: Aquarium::WATER_TYPES.keys.first, public: true)
 
     get aquariums_url
-    assert_select "a[href=?]", user_path(owner), text: owner.name
-
-    get user_url(owner)
-    assert_select "a[href=?]", user_path(owner), text: owner.name
+    assert_select "#aquariums a[href=?]", user_path(owner), text: /#{owner.name}/
 
     get aquarium_url(tank)
     assert_select "main a[href=?]", user_path(owner), text: /#{owner.name}/

@@ -7,6 +7,7 @@ class Aquarium < ApplicationRecord
   }.freeze
 
   include HasPhoto
+  include Favouritable
   include SetupDate
 
   belongs_to :user
@@ -26,6 +27,9 @@ class Aquarium < ApplicationRecord
 
   # Public tanks, plus the viewer's own private ones
   scope :visible_to, ->(user) { where(public: true).or(where(user_id: user&.id)) }
+
+  # With everything aquariums/_card shows
+  scope :for_cards, -> { preload({ photo_attachment: :blob, user: { avatar_attachment: :blob } }, aquarium_species: :species) }
 
   # The name its owner gave it, or "Kalon's aquarium" for a tank without one
   def display_name
@@ -53,8 +57,26 @@ class Aquarium < ApplicationRecord
     return species.min_tank_gallons > size if species.min_tank_gallons
     return false unless species.adult_length_cm
 
-    tank_inches = Math.cbrt(size.to_f * CUBIC_INCHES_PER_GALLON * 4)
-    species.adult_length_cm.to_f / Units::CM_PER_INCH > tank_inches / 3
+    species.adult_length_cm > longest_fish_cm
+  end
+
+  # The longest adult fish that isn't too big for the tank (Species.fitting does the same in SQL)
+  def longest_fish_cm
+    Math.cbrt(size.to_f * CUBIC_INCHES_PER_GALLON * 4) / 3 * Units::CM_PER_INCH
+  end
+
+  # Adds to the tank's stock, or to its plan. A species already on that list has its count
+  # raised instead of getting a second entry. Returns the entry; check its errors.
+  def add_species(species, count: 1, plan: false)
+    entry = (plan ? planned_species : aquarium_species).find_or_initialize_by(species:)
+    if count < 1
+      entry.errors.add(:base, "You can only add 1 or more.")
+    else
+      # (a new planned entry starts at 1, the column's default, so only a saved one counts)
+      entry.count = (entry.persisted? ? entry.count.to_i : 0) + count
+      entry.save
+    end
+    entry
   end
 
   def visible_to?(user)

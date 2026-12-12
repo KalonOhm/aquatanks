@@ -1,13 +1,13 @@
 require "application_system_test_case"
 
 class DeleteTankTest < ApplicationSystemTestCase
-  test "deleting a tank asks first, and cancelling keeps it" do
+  test "deleting a tank asks you to type delete, and cancelling keeps it" do
     user = User.create!(name: "tankowner", email: "owner@ex.com", password: "secret123")
     tank = user.aquariums.create!(size: 10, water_type: "Freshwater")
     visit login_url
     fill_in "Email", with: user.email
     fill_in "Password", with: "secret123"
-    click_button "Login"
+    click_button "Log in"
     assert_text "Login successful"
 
     visit aquarium_url(tank)
@@ -18,7 +18,14 @@ class DeleteTankTest < ApplicationSystemTestCase
     assert Aquarium.exists?(tank.id)
 
     open_delete_dialog
-    within("dialog") { click_button "Delete tank" }
+    within("dialog") do
+      assert_button "Delete tank", disabled: true
+      fill_in "Type delete to confirm", with: "delet"
+      find_field("Type delete to confirm").send_keys(:enter) # not enough, and Enter doesn't cancel
+      assert_button "Delete tank", disabled: true
+      fill_in "Type delete to confirm", with: "Delete"
+      click_button "Delete tank"
+    end
     assert_text "Aquarium was successfully destroyed."
     assert_not Aquarium.exists?(tank.id)
   end

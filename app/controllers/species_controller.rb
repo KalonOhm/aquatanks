@@ -1,13 +1,13 @@
 class SpeciesController < ApplicationController
   # Official species (from the Wikipedia scrape) are read-only here. Logged-in
   # users can add custom species and change or delete only their own.
-  before_action :require_user, only: %i[ new create edit update destroy ]
+  before_action :require_user, only: %i[ new create edit update destroy add add_to_tank ]
   before_action :set_species, only: %i[ show edit update destroy ]
   before_action :require_visible, only: %i[ show ]
   before_action :require_editable, only: %i[ edit update destroy ]
 
-  # GET /species or /species.json
-  # Optional filters: ?q= (search any name), ?category=, ?water=, plus ?page= / ?per_page=
+  # GET /species
+  # Optional filters: ?q= (search any name), ?category=, ?water=, ?fits=1 (one of my tanks), ?favourites=1, plus ?page= / ?per_page=
   def index
     # No water param at all means "use my default"; a blank one means the user picked "Any"
     @water = params.key?(:water) ? params[:water] : helpers.preferences.default_water
@@ -16,11 +16,54 @@ class SpeciesController < ApplicationController
     species = Species.available_to(helpers.current_user).search(params[:q]).order(sort)
     species = species.where(category: params[:category]) if params[:category].in?(Species::CATEGORIES)
     species = species.where(preferred_water: @water) if @water.in?(Species::WATER_TYPES)
+    # The filter is only offered to someone with a tank to fit
+    @tanks = helpers.current_user&.aquariums.to_a.select(&:species_water)
+    species = species.fitting(@tanks) if @tanks.any? && params[:fits].present?
+    species = species.where(id: Species.favourites_of(helpers.current_user).reorder(nil)) if helpers.logged_in? && params[:favourites].present?
     @species_list = paginate(species)
   end
 
-  # GET /species/1 or /species/1.json
+  # GET /species/1
   def show
+    viewer = helpers.current_user
+    if viewer
+      mine = { aquarium: viewer.aquariums }
+      @my_stock = @species.aquarium_species.living.where(mine).includes(aquarium: :user)
+      @my_plans = @species.planned_species.where(mine).includes(aquarium: :user)
+    end
+    @kept_in = @species.aquarium_species.living.joins(:aquarium).merge(Aquarium.where(public: true))
+      .includes(aquarium: [:user, { photo_attachment: :blob }]).order("aquariums.created_at DESC")
+    @kept_with = @species.often_kept_with.limit(6)
+  end
+
+  # GET /species/1/add — choose a tank, how many, and stock or plan. The website shows it in a
+  # dialog (shared/_add_sheet), the phone apps as a screen. ?return_to= is the page to go back to.
+  def add
+    @species = Species.available_to(helpers.current_user).find(params[:id])
+    # Each tank with its stocking: first the ones this species suits, and of those the ones with room
+    tanks = helpers.current_user.aquariums.includes(:user, aquarium_species: :species, planned_species: :species)
+    @choices = tanks.map { |tank| [tank, Stocking.new(tank, stocked: tank.aquarium_species, planned: tank.planned_species)] }
+      .sort_by do |tank, stocking|
+        full = stocking.exact_percent + stocking.percent_each(@species).to_f > 100
+        [helpers.species_warnings(tank, @species).size, full ? 1 : 0, tank.display_name.downcase]
+      end
+  end
+
+  # POST /species/1/add
+  def add_to_tank
+    species = Species.available_to(helpers.current_user).find(params[:id])
+    aquarium = helpers.current_user.aquariums.find(params[:aquarium_id])
+    count = params[:count].to_i
+    planning = params[:list] == "plan"
+    entry = aquarium.add_species(species, count:, plan: planning)
+
+    message = if entry.errors.empty?
+      { notice: "Added #{count} #{helpers.species_name(species)} to #{'the plan for ' if planning}#{aquarium.display_name}." }
+    else
+      { alert: entry.errors.full_messages.to_sentence }
+    end
+    # url_from drops an address on another site
+    redirect_to url_from(params[:return_to]) || species_path(species), **message
   end
 
   # GET /species/new — a custom species. ?aquarium_id= (from a tank's add box)

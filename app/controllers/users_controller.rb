@@ -1,7 +1,7 @@
 class UsersController < ApplicationController
   before_action :is_signed_in?, only: [:new, :create]
-  before_action :require_user, only: [:me, :edit, :update]
-  before_action :set_self, only: [:edit, :update]
+  before_action :require_user, only: [:me, :edit, :update, :destroy]
+  before_action :set_self, only: [:edit, :update, :destroy]
 
   # Changing these needs the current password
   SENSITIVE_FIELDS = %w[email password].freeze
@@ -62,15 +62,28 @@ class UsersController < ApplicationController
     end
 
     if @user.update(changes)
-      redirect_to edit_user_path(@user), notice: "Profile saved."
+      # The phone apps show this page as a modal, which closes when the form leads elsewhere
+      redirect_to hotwire_native_app? ? me_path : edit_user_path(@user), notice: "Profile saved."
     else
       render :edit, status: :unprocessable_entity
     end
   end
 
+  # DELETE /users/1 — your account and everything in it, with the password to confirm
+  def destroy
+    unless @user.authenticate(params[:delete_password].to_s)
+      @user.errors.add(:base, "That password isn't right, so your account wasn't deleted")
+      return render :edit, status: :unprocessable_entity
+    end
+
+    @user.destroy!
+    reset_session
+    redirect_to hotwire_native_app? ? login_path : root_path, notice: "Your account has been deleted."
+  end
+
   private
     def load_aquariums
-      @user_aquariums = paginate(@user.aquariums.visible_to(helpers.current_user).includes(:user).order(created_at: :desc))
+      @user_aquariums = paginate(@user.aquariums.visible_to(helpers.current_user).for_cards.order(created_at: :desc))
     end
 
     # Only allow a list of trusted parameters through.
@@ -79,7 +92,7 @@ class UsersController < ApplicationController
     end
 
     def profile_params
-      params.require(:user).permit(:name, :email, :password, :per_page, :units, :theme, :default_water,
+      params.require(:user).permit(:name, :email, :password, :bio, :per_page, :units, :theme, :default_water,
         :scientific_names_first, :strict_add_search, :default_tank_public, :avatar, :remove_avatar)
     end
 

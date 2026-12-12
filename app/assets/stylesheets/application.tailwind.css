@@ -8,7 +8,7 @@
  * Colours are named by job, not by shade. config/tailwind.config.js turns each
  * variable into classes (bg-surface, text-muted, border-line). Values are "R G B"
  * so Tailwind can add opacity. A theme is one light and one dark block, so
- * redesigned pages don't need dark: classes.
+ * pages don't need dark: classes.
  * test/models/theme_contrast_test.rb checks that the text stays readable.
  */
 @layer base {
@@ -70,8 +70,8 @@
     --color-favourite: 232 96 76; /* #e8604c */
   }
 
-  /* Dark scrollbars and form controls, only on redesigned pages (the old ones have white fields) */
-  html.dark:has(body.bg-page) { color-scheme: dark; }
+  /* Dark scrollbars and form controls */
+  html.dark { color-scheme: dark; }
 }
 
 @layer components {
@@ -82,7 +82,7 @@
   .link { @apply font-medium text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary; }
 
   /* One focus ring for everything clickable, only for keyboard users */
-  .btn, .link, .tab, .page-link, .menu-item, .nav-link, .tab-bar-item, .row-link {
+  .btn, .link, .tab, .page-link, .menu-item, .nav-link, .tab-bar-item, .row-link, .chip {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-page;
   }
 
@@ -140,6 +140,12 @@
   .segmented input:checked + span { @apply bg-surface text-ink shadow-sm ring-1 ring-line; }
   .segmented input:focus-visible + span { @apply ring-2 ring-primary; }
 
+  /* A large radio button: <label class="choice"><input type="radio">…</label> */
+  .choice { @apply flex cursor-pointer items-start gap-3 rounded-xl border border-line px-4 py-3 hover:border-control; }
+  .choice input { @apply mt-1 border-control bg-surface text-primary focus:ring-0 focus:ring-offset-0; }
+  .choice:has(:checked) { @apply border-primary bg-primary-soft; }
+  .choice:has(:focus-visible) { @apply ring-2 ring-primary; }
+
   /* The real file input covers the zone, so clicking and dropping both work without JavaScript */
   .dropzone { @apply relative flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-control/70 bg-surface px-6 py-8 text-center text-sm text-muted; }
   .dropzone:hover, .dropzone:focus-within, .dropzone.is-over { @apply border-primary bg-primary-soft; }
@@ -148,10 +154,16 @@
   .stepper form { @apply contents; }
   .stepper { @apply inline-flex items-center rounded-lg border border-control/60 bg-surface; }
   .stepper button { @apply flex h-9 w-9 items-center justify-center rounded-lg text-primary outline-none hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary; }
+  .stepper input { @apply w-14 border-0 bg-transparent px-0 text-center text-base font-semibold tabular-nums text-ink focus:ring-0 sm:text-sm; appearance: textfield; }
+  .stepper input::-webkit-inner-spin-button { display: none; }
+  .stepper:focus-within:has(input:focus) { @apply border-primary ring-1 ring-primary; }
   .stepper output { @apply min-w-[2rem] text-center text-sm font-semibold tabular-nums; }
 
   /* ---- Display ---- */
   .card { @apply rounded-xl border border-line bg-surface text-ink; }
+  /* A list on phones, picture cards from sm up */
+  .species-grid { @apply grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5; }
+  .tank-grid { @apply grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4; }
   .stats { @apply grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none; }
   .stat { @apply bg-surface px-4 py-3; }
   /* On phones (two columns) an odd one out fills its row */
@@ -166,6 +178,11 @@
   .badge-success { @apply bg-success-soft text-success; }
   .badge-warning { @apply bg-warning-soft text-warning; }
   .badge-danger { @apply bg-danger-soft text-danger; }
+
+  /* On/off filters in a row that scrolls sideways on phones. They're links; aria-current marks the ones that are on */
+  .chips { @apply flex gap-2 overflow-x-auto py-3 max-sm:-mx-4 max-sm:px-4 sm:flex-wrap; scrollbar-width: none; }
+  .chip { @apply inline-flex min-h-[2.25rem] flex-none items-center gap-1.5 rounded-full border border-control/60 bg-surface px-3.5 text-sm font-medium text-ink hover:bg-sunken; }
+  .chip[aria-current] { @apply border-primary bg-primary-soft text-primary; }
 
   .avatar { @apply inline-flex h-9 w-9 flex-none items-center justify-center rounded-full bg-primary object-cover text-sm font-semibold text-primary-on; }
 
@@ -184,6 +201,10 @@
   .meter-planned {
     background-image: repeating-linear-gradient(135deg, rgb(var(--color-primary) / 0.7) 0 3px, rgb(var(--color-primary) / 0.2) 3px 7px);
   }
+
+  /* One answer on the FAQ page */
+  .answer { @apply scroll-mt-4 space-y-3 p-5 leading-relaxed sm:p-6; }
+  .answer ul { @apply ml-5 list-disc space-y-1; }
 
   .empty { @apply flex flex-col items-center gap-3 rounded-xl border border-dashed border-control/70 px-6 py-12 text-center text-muted; }
   .skeleton { @apply rounded-md bg-sunken motion-safe:animate-pulse; }
@@ -210,6 +231,8 @@
   .toast { @apply pointer-events-auto shadow-xl; }
 
   .dialog { @apply w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-6 text-ink shadow-2xl; }
+  /* On phones this one sits at the bottom of the screen */
+  .sheet { @apply max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none; }
   .dialog::backdrop { background: rgb(3 10 22 / 0.6); }
 
   /* ---- Navigation ---- */

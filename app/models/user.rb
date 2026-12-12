@@ -1,12 +1,15 @@
 class User < ApplicationRecord
   include HasPhoto
+  include Favouritable
 
   PER_PAGE_OPTIONS = [10, 25, 50, 100].freeze
   UNITS = { "us" => "US (gallons, inches, °F)", "metric" => "Metric (litres, cm, °C)" }.freeze
   THEMES = { "system" => "Follow my device", "light" => "Light", "dark" => "Dark" }.freeze
 
-  validates :name, :email, presence: true, uniqueness: true, length: {minimum: 4, maximum: 20 }
-  validates :email, format: {with: URI::MailTo::EMAIL_REGEXP}
+  validates :name, presence: true, uniqueness: true, length: { minimum: 4, maximum: 20 }
+  # 254 is the longest address email itself allows
+  validates :email, presence: true, uniqueness: true, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :bio, length: { maximum: 280 }
   has_secure_password
   # Profile picture, square; the small one is for owner lines on tank cards
   has_photo :avatar, variants: { small: [64, 64], large: [320, 320] }
@@ -22,6 +25,9 @@ class User < ApplicationRecord
   has_many :aquariums, dependent: :destroy
   # Species this user added themselves (destroyed after their tanks, which are the only place they're stocked)
   has_many :custom_species, class_name: "Species", dependent: :destroy
+
+  # What this user has starred (favourited_by, from Favouritable, is who has starred them)
+  has_many :favourites, dependent: :destroy
 
   def metric?
     units == "metric"

@@ -24,7 +24,7 @@ class NativeAppTest < ActionDispatch::IntegrationTest
   test "phone apps get no web nav, and the user's page has its links instead" do
     log_in headers: NATIVE, to: me_url
     get me_url, headers: NATIVE
-    assert_select "h1", "tankowner's Aquariums"
+    assert_select "h1", "My tanks"
     assert_select "header", 0
     assert_select "a[href='#{logout_path}']", 1
 
@@ -61,6 +61,27 @@ class NativeAppTest < ActionDispatch::IntegrationTest
     assert_select "a.tab[data-turbo-action=replace]:not([data-turbo-frame])", 3
     get page, headers: NATIVE
     assert_select "img[src='#{gallery_photo_aquarium_path(tank, tank.gallery_photos.first.id, :full)}']"
+  end
+
+  test "a message from a form in a modal survives the load nobody sees" do
+    log_in headers: NATIVE, to: me_url
+    tank = @user.aquariums.create!(size: 10, water_type: "Freshwater")
+    from_form = NATIVE.merge("Accept" => "text/vnd.turbo-stream.html, text/html")
+    add = -> { post add_species_url(species(:one)), params: { aquarium_id: tank.id, count: 1, return_to: "/species" }, headers: NATIVE }
+
+    add.call
+    get species_index_url, headers: from_form.merge("Referer" => add_species_url(species(:one), return_to: "/species"))
+    get species_index_url, headers: NATIVE
+    assert_select ".toast", /Added 1 Black tetra/
+    get species_index_url, headers: NATIVE
+    assert_select ".toast", 0
+
+    # a form on an ordinary screen shows its message straight away, and only once
+    add.call
+    get species_index_url, headers: from_form.merge("Referer" => species_url(species(:one)))
+    assert_select ".toast", 1
+    get species_index_url, headers: NATIVE
+    assert_select ".toast", 0
   end
 
   private

@@ -1,17 +1,102 @@
-<h1 class="text-center underline underline-offset-4 text-3xl font-medium mb-4">Species Facts</h1>
-<div class="" >
-  <%= render @species %>
-  <% if @species.editable_by?(current_user) %>
-    <button type="button">
-      <%= link_to "Edit", edit_species_path(@species), class: "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end" %>
-    </button>
-    <%= button_to "Delete", @species, method: :delete,
-          form: { class: "inline-block", data: { turbo_confirm: "Delete this custom species? It will also be removed from your tanks." } },
-          class: "text-xs inline-block rounded bg-red-700 dark:bg-red-500 px-3 pt-2 pb-1.5 mt-1.5 self-end" %>
-  <% end %>
-  <button type="button" >
-    <%= link_to "Back to Species List", species_index_path, {:class => "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  "} %>
-  </button>
+<% content_for :title, species_name(@species) %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<% water = DesignHelper::WATER_STYLES.dig(@species.preferred_water, 0) %>
+<% group = [water, SpeciesHelper::CATEGORY_HEADINGS[@species.category]].compact.join(" ").capitalize %>
+
+<% unless hotwire_native_app? %>
+  <nav class="crumbs mb-4" aria-label="Breadcrumb">
+    <%= link_to "Species", species_index_path %><%= icon :chevron_right, size: "h-4 w-4" %>
+    <%= link_to group, species_index_path(category: @species.category, water: @species.preferred_water.to_s) %><%= icon :chevron_right, size: "h-4 w-4" %>
+    <span aria-current="page" class="text-ink"><%= species_name(@species) %></span>
+  </nav>
+<% end %>
+
+<div class="grid items-start gap-6 md:grid-cols-2 lg:gap-10">
+  <%= species_image_tag @species, width: 500, class: "aspect-[4/3] w-full rounded-2xl bg-sunken object-cover" %>
+
+  <div class="min-w-0 space-y-5">
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0 space-y-1">
+        <h1 class="page-title break-words <%= 'italic' if scientific_first?(@species) %>"><%= species_name(@species) %></h1>
+        <% if (other_name = species_other_name(@species)) %>
+          <p class="break-words text-lg text-muted <%= 'scientific' unless scientific_first?(@species) %>"><%= other_name %></p>
+        <% end %>
+        <% if @species.aliases.any? %><p class="break-words text-sm text-muted">Also called <%= @species.alias_names.to_sentence(two_words_connector: " or ", last_word_connector: " or ") %></p><% end %>
+      </div>
+      <% if @species.editable_by?(current_user) %>
+        <%= tag.details class: "menu", data: menu_data do %>
+          <summary class="btn btn-secondary btn-icon" aria-label="More actions for this species"><%= icon :more %></summary>
+          <div class="menu-panel">
+            <%= link_to edit_species_path(@species), class: "menu-item" do %><%= icon :pencil %>Edit<% end %>
+            <%= button_to @species, method: :delete, class: "menu-item menu-item-danger",
+                  form: { data: { turbo_confirm: "Delete this custom species? It will also be removed from your tanks." } },
+                  data: { confirm_label: "Delete species", action: "menu-dropdown#close" } do %><%= icon :trash %>Delete species<% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <%= water_badge @species.preferred_water %>
+      <span class="badge"><%= icon SpeciesHelper::CATEGORY_ICONS[@species.category], size: "h-3 w-3" %><%= @species.category.capitalize %></span>
+      <% unless @species.official? %><span class="badge">Custom</span><% end %>
+    </div>
+
+    <% facts = { "Adult size" => (species_size(@species) if @species.size.present?), "Minimum tank" => (volume_text(@species.min_tank_gallons) if @species.min_tank_gallons) }.compact %>
+    <% if facts.any? %>
+      <dl class="stats"><% facts.each do |term, value| %><div class="stat"><dt><%= term %></dt><dd><%= value %></dd></div><% end %></dl>
+    <% end %>
+
+    <% if @species.other_remarks.present? %><p class="max-w-prose break-words"><%= @species.other_remarks %></p><% end %>
+
+    <% if @species.official? || @species.editable_by?(current_user) %>
+      <div class="flex flex-wrap items-center gap-3">
+        <% if logged_in? %>
+          <%= link_to add_species_path(@species, return_to: request.fullpath), class: "btn btn-primary", data: add_sheet_data do %><%= icon :plus, size: "h-4 w-4" %>Add to a tank<% end %>
+        <% else %>
+          <%= link_to "Log in to add it to a tank", login_path, class: "btn btn-secondary" %>
+        <% end %>
+        <%= render "favourites/button", record: @species, large: true if can_favourite?(@species) %>
+      </div>
+    <% end %>
+    <% mine = @my_stock.to_a.map { |entry| [entry, "#{entry.count} in"] } + @my_plans.to_a.map { |entry| [entry, "#{entry.count} planned for"] } %>
+    <% if mine.any? %>
+      <ul id="my-tanks" class="space-y-1 text-sm">
+        <% mine.each do |entry, text| %>
+          <li class="flex items-start gap-2"><%= icon :check, size: "mt-0.5 h-4 w-4", class: "text-success" %><span class="min-w-0 break-words"><%= text %> <%= link_to entry.aquarium.display_name, stock_aquarium_path(entry.aquarium), class: "link" %></span></li>
+        <% end %>
+      </ul>
+    <% end %>
+
+    <p class="border-t border-line pt-4 text-sm text-muted"><%= species_source(@species) %></p>
+  </div>
 </div>
 
+<% kept_in = @kept_in.to_a %>
+<% if kept_in.any? %>
+  <section class="mt-10 space-y-4" id="kept-in">
+    <h2 class="section-title">Kept in <%= pluralize(kept_in.size, "public tank") %></h2>
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+      <% kept_in.first(8).each do |entry| %>
+        <%= link_to entry.aquarium, class: "card row-link group block overflow-hidden hover:border-control" do %>
+          <%= tank_picture entry.aquarium, loading: "lazy", class: "aspect-[16/10] w-full" %>
+          <div class="p-3 sm:p-4">
+            <h3 class="break-words font-medium leading-snug group-hover:text-primary"><%= entry.aquarium.display_name %></h3>
+            <p class="mt-0.5 text-sm text-muted"><%= [entry.count, tank_volume(entry.aquarium)&.then { "in #{_1}" }].compact.join(" ") %>, by <%= entry.aquarium.user.name %></p>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% end %>
 
+<% if @kept_with.any? %>
+  <section class="mt-10 space-y-4" id="kept-with">
+    <h2 class="section-title">Often kept with</h2>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <%= render partial: "card", collection: @kept_with, as: :species %>
+    </div>
+  </section>
+<% end %>
+
+<%= render "shared/add_sheet" if logged_in? %>

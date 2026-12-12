@@ -1,8 +1,5 @@
-<h1 class="text-center underline underline-offset-4 text-3xl font-medium mb-4">Edit custom species</h1>
-
-<%= render "form", species: @species %>
-
-<p class="text-center mt-4">
-  <%= link_to "Show this species", @species, class: "underline" %> |
-  <%= link_to "Back to species", species_index_path, class: "underline" %>
-</p>
+<% content_for :title, "Edit species" %>
+<div class="mx-auto max-w-2xl space-y-6">
+  <h1 class="page-title">Edit custom species</h1>
+  <div class="card p-5 sm:p-8"><%= render "form", species: @species %></div>
+</div>

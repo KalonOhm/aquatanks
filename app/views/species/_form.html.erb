@@ -1,61 +1,61 @@
-<%= form_with(model: species) do |form| %>
+<%= form_with model: species, class: "flex flex-col gap-8" do |form| %>
   <% if species.errors.any? %>
-    <div class="text-orange-400">
-      <h2><%= pluralize(species.errors.count, "error") %> prohibited this species from being saved:</h2>
-
-      <ul>
-        <% species.errors.each do |error| %>
-          <li><%= error.full_message %></li>
-        <% end %>
-      </ul>
+    <div class="alert alert-danger" role="alert">
+      <%= icon :alert %>
+      <ul><% species.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
     </div>
   <% end %>
-<%# From a tank's add box: the new species is stocked there once saved %>
-<%= hidden_field_tag :aquarium_id, params[:aquarium_id] if params[:aquarium_id].present? %>
-<div class="block max-w-sm mx-auto rounded-lg bg-white p-6 shadow-lg dark:bg-neutral-700" >
-  <div class="dark:text-teal-900">
-    <%= form.label :common_name, style: "display: block" %>
-    <%= form.text_field :common_name %>
-  </div>
+  <%# From a tank's add box: the new species is stocked there once saved %>
+  <%= hidden_field_tag :aquarium_id, params[:aquarium_id], id: nil if params[:aquarium_id].present? %>
 
-  <div class="dark:text-teal-900">
-    <%= form.label :alias_list, "Other common names (comma separated)", style: "display: block" %>
-    <%= form.text_field :alias_list %>
-  </div>
+  <section class="space-y-5">
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="field">
+        <%= form.label :common_name, class: "label" %>
+        <%= form.text_field :common_name, class: "input", aria: { describedby: "name-hint" } %>
+      </div>
+      <div class="field">
+        <%= form.label :taxonomic_name, "Scientific name", class: "label" %>
+        <%= form.text_field :taxonomic_name, class: "input", aria: { describedby: "name-hint" } %>
+      </div>
+      <p class="hint sm:col-span-2 sm:-mt-3" id="name-hint">At least one of the two.</p>
+    </div>
+    <div class="field">
+      <%= form.label :alias_list, "Other common names", class: "label" %>
+      <%= form.text_field :alias_list, class: "input", aria: { describedby: "alias-hint" } %>
+      <p class="hint" id="alias-hint">Optional, separated by commas. Searching finds these too.</p>
+    </div>
+  </section>
 
-  <div class="dark:text-teal-900">
-    <%= form.label :taxonomic_name, "Scientific name", style: "display: block" %>
-    <%= form.text_field :taxonomic_name %>
-  </div>
+  <section class="grid gap-5 border-t border-line pt-6 sm:grid-cols-2">
+    <div class="field">
+      <%= form.label :category, class: "label" %>
+      <%= form.select :category, Species::CATEGORIES.map { |category| [category.capitalize, category] }, {}, class: "input" %>
+    </div>
+    <div class="field">
+      <%= form.label :preferred_water, "Water", class: "label" %>
+      <%= form.select :preferred_water, DesignHelper::WATER_STYLES.map { |water, (label, _)| [label, water] }, { include_blank: "Not sure" }, class: "input" %>
+    </div>
+    <div class="field sm:col-span-2">
+      <%= form.label :size, "Adult size", class: "label" %>
+      <%= form.text_field :size, placeholder: "4 in or 10 cm", class: "input", aria: { describedby: "size-hint" } %>
+      <p class="hint" id="size-hint">Optional, but the stocking meter needs it to count fish and other animals.</p>
+    </div>
+  </section>
 
-  <div class="dark:text-teal-900">
-    <%= form.label :category, style: "display: block" %>
-    <%= form.select :category, Species::CATEGORIES.map { |c| [c.capitalize, c] } %>
-  </div>
+  <section class="space-y-5 border-t border-line pt-6">
+    <div class="field">
+      <%= form.label :other_remarks, "Notes", class: "label" %>
+      <%= form.text_area :other_remarks, rows: 3, class: "input" %>
+    </div>
+    <div class="field">
+      <%= form.label :image_url, "Picture address", class: "label" %>
+      <%= form.text_field :image_url, inputmode: "url", placeholder: "https://", class: "input", aria: { invalid: species.errors.include?(:image_url) } %>
+    </div>
+  </section>
 
-  <div class="dark:text-teal-900">
-    <%= form.label :preferred_water, style: "display: block" %>
-    <%= form.select :preferred_water, Species::WATER_TYPES.map { |w| [w.humanize, w] }, include_blank: true %>
+  <div class="flex flex-wrap gap-3">
+    <%= form.submit species.persisted? ? "Save changes" : "Add species", class: "btn btn-primary" %>
+    <%= link_to "Cancel", species.persisted? ? species_path(species) : species_index_path, class: "btn btn-ghost" %>
   </div>
-
-  <div class="dark:text-teal-900">
-    <%= form.label :image_url, style: "display: block" %>
-    <%= form.text_field :image_url %>
-  </div>
-
-  <div class="dark:text-teal-900">
-    <%= form.label :size, "Adult size (for the stocking meter)", style: "display: block" %>
-    <%= form.text_field :size, placeholder: "4 in or 10 cm" %>
-  </div>
-
-  <div class="dark:text-teal-900">
-    <%= form.label :other_remarks, style: "display: block" %>
-    <%= form.text_field :other_remarks %>
-  </div>
-
-  <div>
-    <%= form.submit %>
-  </div>
-</div>
-
 <% end %>

@@ -1,18 +1,21 @@
-<h1 class="text-center underline underline-offset-4 text-3xl font-medium mb-4">Welcome back!</h1>
-
-<div class="block max-w-sm mx-auto rounded-lg bg-white p-6 shadow-lg dark:bg-neutral-700" >
-  <%= form_with do |form| %>
-    <%= form.label :email, style: "display: block"  %>
-    <%= form.text_field :email, class:  "dark:text-teal-900 w-full"  %>
-      <%= form.label :password, style: "display: block"  %>
-      <%= form.password_field :password, class:  "dark:text-teal-900 w-full"%>
-    <button type="button" >
-      <%= form.submit "Login", {:class => "text-xs inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  "} %>
-    </button>
-    
-  <% end %>
-  <% if hotwire_native_app? %>
-    <p class="mt-4 text-sm">New here? <%= link_to "Sign up", sign_up_path, class: "underline" %></p>
-  <% end %>
+<% content_for :title, "Log in" %>
+<div class="mx-auto max-w-md space-y-6 sm:py-8">
+  <h1 class="page-title text-center">Welcome back</h1>
+  <div class="card p-5 sm:p-8">
+    <%= form_with url: login_path, class: "flex flex-col gap-5" do |form| %>
+      <% if @login_failed %>
+        <div class="alert alert-danger" role="alert"><%= icon :alert %><p>That email and password don't match. Check both and try again.</p></div>
+      <% end %>
+      <div class="field">
+        <%= form.label :email, class: "label" %>
+        <%= form.email_field :email, value: params[:email], required: true, autocomplete: "username", autofocus: !hotwire_native_app?, class: "input" %>
+      </div>
+      <div class="field">
+        <%= form.label :password, class: "label" %>
+        <%= form.password_field :password, required: true, autocomplete: "current-password", class: "input" %>
+      </div>
+      <%= form.submit "Log in", class: "btn btn-primary w-full" %>
+    <% end %>
+  </div>
+  <p class="text-center text-sm text-muted">New here? <%= link_to "Sign up", sign_up_path, class: "link" %></p>
 </div>
-

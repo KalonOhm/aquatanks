@@ -16,8 +16,12 @@ Aquatanks is a place to record home aquariums and what lives in them.
 
 ### Planned / open work
 
+Where things stand (12 Dec 2026): the visual redesign is done on every page. What's left, in the order suggested then:
+
+1. **App store must-haves**, a project of its own. The list is under [Phone apps](#phone-apps).
+2. **The logbook**, the other big one: step 4 of the [redesign roadmap](#order-of-work), with the dashboard after it.
+3. **Smaller things**, whenever: the extra [themes](#themes), the "left for later" items in the roadmap, and the ones below.
 - **Photos of stocked species.** Tank photos, galleries and avatars are done (Active Storage, see CLAUDE.md). Still to come: the owner's own photos of a stocked species, attached to its `aquarium_species` entry. Gallery captions would be a small addition.
-- **Visual redesign and the features planned with it.** See [Redesign roadmap](#redesign-roadmap) below (planned Dec 2026, partly built).
 
 Possible next steps that follow naturally from the data, but aren't committed to:
 
@@ -32,37 +36,42 @@ Decided in Dec 2026: the App Store and Google Play apps will be **Hotwire Native
 2. **iOS test app:** started in Dec 2026, in `ios/`, matching the Android one (same tabs, path rules and icons). It builds for the simulator, but hasn't been run yet: the Mac's Xcode install was missing its Simulator app.
 3. The redesign, with its phone tab bar drawn natively in the apps.
 
-Known rough edges in the test app:
+Known rough edges in the test app, to fix before a release:
 
-- The title bar says "Aquatanks" except on the redesigned pages, which name themselves, and its colours are Android's defaults rather than the site's.
-- The "Login successful" message doesn't show: the app loads `/me` twice after login, and the first load uses it up.
+- [ ] The title bar's colours are Android's defaults rather than the site's.
+- [ ] The "Login successful" message doesn't show: the app loads `/me` twice after login, and the first load uses it up.
+- [ ] After logging in or out (or deleting your account), tabs that were already open keep showing the old account's page until they're refreshed.
 
 Logins last 30 days from the last visit in the apps.
 
 **Needed before a store release:**
 
-- Deleting your account inside the app (Apple requires it). `User` deletes cascade, but `UsersController` has no `destroy` action yet.
-- Reporting content, blocking users and filtering what's posted (Apple requires all three where users share content).
-- Native features beyond the web pages, such as a tab bar, camera upload and push reminders: Apple rejects apps that are just a repackaged website. Push needs background jobs.
-- Password reset (needs a mailer), and raising the 20-character limit on emails.
-- Production hosting with HTTPS, and persistent, backed-up storage for SQLite and photos.
-- Google Play: a new personal account needs 12 testers for 14 days in a row first.
+- [x] Deleting your account inside the app (Apple requires it): built in Dec 2026, at the bottom of Profile.
+- [ ] Running the iOS app on a simulator or iPhone, and going through every page there. The redesign has only been checked in browsers and on Android.
+- [ ] Reporting content, blocking users and filtering what's posted (Apple requires all three where users share content).
+- [ ] Native features beyond the web pages, such as a tab bar, camera upload and push reminders: Apple rejects apps that are just a repackaged website. Push needs background jobs.
+- [ ] Password reset (needs a mailer).
+- [ ] Production hosting with HTTPS, and persistent, backed-up storage for SQLite and photos.
+- [ ] Google Play: a new personal account needs 12 testers for 14 days in a row first.
 
 ## Redesign roadmap
 
-Planned in Dec 2026. The design system, the navigation and the tank page are built; other pages still have the old look. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
+Planned in Dec 2026. Every page now has the new look; the features still to come are marked below. Before it, the site had grown page by page, so pages shared no structure: every page was a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style did every job, and the nav and content used different widths. The redesign gave the site a small design system first, then rebuilt each page on it. The features below were added as their pages came up, or are still to come.
 
 ### Order of work
 
 Each step includes its phone layout.
 
-1. **Design system** (below), with a dev-only style-guide page that shows every component in light and dark, plus the new nav (desktop top bar and phone tab bar). **Built in Dec 2026** at `/style-guide`; the new nav is live on every page, without Favourites, Log and Explore until those exist. Until then the phone tab bar is Home · Tanks · Species · Me.
+1. **Design system** (below), with a dev-only style-guide page that shows every component in light and dark, plus the new nav (desktop top bar and phone tab bar). **Built in Dec 2026** at `/style-guide`; the new nav is live on every page, without Log and Explore until those exist. Until then the phone tab bar is Home · Tanks · Species · Favourites · Me.
 2. **Tank page.**
    - **Built in Dec 2026:** Overview, Stock and Photos tabs, name, setup date, description, the redesigned new/edit forms, the stocking meter, size warnings and planned stock.
    - **Left for later:** "Copy as new tank", swiping stock rows, and the photo header shrinking to a small bar on phones (the tabs do stick to the top). Stages and the Logbook tab come with the logbook.
 3. Species page, species catalog (with favourites and "Add to tank"), users' tank pages, profile settings with themes, guest home with global search.
+   - **Built in Dec 2026:** the catalog (filter chips, "Fits my tanks", picture cards that become a list on phones), the species page ("Kept in", "Often kept with"), the custom species forms, and "Add to a tank" from both. Also the tank lists (All Tanks and users' pages), home for guests and signed-in users, login and sign-up, favourites, the profile (with a bio and account deletion) and the FAQ.
+   - **Next:** the extra [themes](#themes).
+   - **Left for later:** choosing between grid and list, and a Filters sheet on phones (the chips scroll sideways).
 4. **Logbook**: entries, reminders, charts, tank stages and cycling mode; CSV import after that.
-5. Logged-in dashboard, once the logbook exists.
+5. Logged-in dashboard, once the logbook exists. Until then the signed-in home page shows your newest tanks, the catalog and other people's tanks.
 
 ### Look: "Deep sea"
 
@@ -78,7 +87,7 @@ Each step includes its phone layout.
   - Actions: `btn` with `primary` / `secondary` / `ghost` / `danger`, sizes `sm` / `md`, icon buttons, a "⋯" menu for less-used actions.
   - Forms: inputs and selects via `@tailwindcss/forms`, toggle switches instead of checkboxes, segmented controls (theme, units, Stock / Plan), a file drop zone, field + hint + error.
   - Display: card, stat, badge (water, category, private), avatar, list row, empty state, skeleton.
-  - Page chrome: page header (left-aligned title, subtitle and actions), breadcrumb, tabs, pagination, flash/toast, alert, a styled confirm dialog in place of the browser's.
+  - Page chrome: page header (left-aligned title, subtitle and actions), breadcrumb, tabs, pagination, flash/toast, alert, a styled confirm dialog in place of the browser's, which can ask for a word to be typed first.
 - **Rules:** one primary button per view; long lists use rows, and only things you browse get cards; one content width (`max-w-7xl`) for nav and pages; icons from one inline SVG set in Lucide's style (which works with importmap) instead of emoji. These replace the button and card class strings in CLAUDE.md once built.
 
 ### Themes
@@ -128,13 +137,13 @@ Each step includes its phone layout.
   - **"Likely too big for this tank"** (`Aquarium#outgrown_by?`, fish and amphibians). Wikipedia's "Tank size" column gives a minimum volume (`min_tank_gallons`), but only about 20 rows fill it in. For the rest, it warns when an adult is longer than a third of the tank, whose length is estimated from the volume by assuming it is twice as long as it is wide and high (20 gallons is about 26 inches).
   - Later: optional tank dimensions (L×W×H) would replace that estimate and could fill in the volume.
 - **Planned stock (a "maybe-board").** Species a user is considering for a tank, shown as dashed rows under the stock and counted in the meter's planned segment. "Add to tank" asks whether to add to the stock or the plan, and a planned row has "Move to stock". **Built in Dec 2026** inside the tank page (table `planned_species`), with a count and a note per species. Visitors to a public tank see the plan too.
-- **"Add to tank" from the species page and catalog,** not only from inside a tank.
-- **Tanks keeping a species.** The species page lists public tanks that stock it.
-- **"Often kept with."** The species page lists the species that most often share a public tank with this one, worked out from `aquarium_species` alone.
-- **"Fits my tanks" filter** on the catalog: only species whose water matches at least one of the user's tanks, and (once minimum tank sizes are captured) that won't outgrow it.
+- **"Add to tank" from the species page and catalog,** not only from inside a tank. **Built in Dec 2026** (`species#add`): a dialog on the website, a sheet from the bottom on phones, and a screen of its own in the phone apps. It lists the user's tanks with what the count would do to each one's stocking meter. Tanks that suit the species and have room come first; the first is picked already unless it doesn't suit. Adding returns to the same page and filters.
+- **Tanks keeping a species.** The species page lists public tanks that stock it. **Built in Dec 2026.**
+- **"Often kept with."** The species page lists the species that most often share a public tank with this one, worked out from `aquarium_species` alone. **Built in Dec 2026**; a species needs to share at least two public tanks to be listed, so it fills in as people add tanks.
+- **"Fits my tanks" filter** on the catalog: only species that suit, and won't outgrow, at least one of the user's tanks. **Built in Dec 2026** (`Species.fitting`), with the same rules as the tank page's warnings. It doesn't look at how full the tanks are.
 - **Global search in the nav** across species and tanks (reusing `Species.search`), so the home page can search directly.
-- **Favourites.** A starfish button on species, tanks and users; one polymorphic `favorites` table; a Favourites page with Species / Tanks / People tabs and a "Starred" filter on the catalog and tank lists. The count on a tank doubles as a like count.
-- **Public profile extras.** A short bio shown under the name on a user's page, and Privacy settings for whether their Favourites and Activity tabs are visible to others.
+- **Favourites.** A starfish button on species, tanks and users; one polymorphic `favourites` table; a Favourites page with Species / Tanks / People tabs and a "Favourites" filter on the catalog. The count on a tank doubles as a like count. **Built in Dec 2026.** Lists are private until the Privacy setting below exists.
+- **Public profile extras.** A short bio shown under the name on a user's page (built), and Privacy settings for whether their Favourites and Activity tabs are visible to others.
 - **Logbook.** One dated timeline per tank holding:
   - water tests, with charts. Supported at launch:
     - every tank: pH, ammonia, nitrite, nitrate, temperature, GH, KH, phosphate
@@ -179,7 +188,7 @@ Each step includes its phone layout.
 - **Species page:** field-guide layout, a large image beside the names, badges, facts and source; "Add to tank" (pick stock or plan and a tank, with a preview of the stocking meter); starfish; "Kept in N tanks" and "Often kept with".
 - **Species catalog:** a sticky filter bar with chips (category, water, starred, fits my tanks), grid or list view, picture-first cards with a water badge, a starfish and a quick-add.
 - **A user's tanks** (`users#show`): a profile header (avatar, name, bio, counts, starfish) above tabs for Tanks · Activity · Favourites, in the owner's theme. Tank cards show their stocking band.
-- **Profile** (`users#edit`): a settings layout with Account · Appearance · Preferences · Privacy sections.
+- **Profile** (`users#edit`): **built** as one page of cards: About you, Appearance, Species and tanks, Email and password, Delete account. Split it into separate screens if themes and privacy make it long.
 - **Guest home:** a hero with the global search, featured public tanks, and browse-by-category links.
 - **Dashboard** (the home page when signed in). What needs doing today comes first, then how each tank is doing. Top to bottom:
   1. **Greeting and summary** ("3 tanks · 2 tasks due · 1 water alert"). The one primary button, **Log ▾**, opens water test, water change, maintenance, stock change or note; New tank is secondary.
@@ -255,7 +264,7 @@ Signed-in users set these on their Profile page (`users#edit`). Guests get the d
 | Strict add search | off | The add box only suggests species matching the tank's water, instead of flagging mismatches. |
 | New tanks visible to others | on | Starting value of a new tank's own public/private setting. |
 
-The profile page also edits name, email and password (email and password changes need the current password).
+The profile page also edits name, picture, bio, email and password, and deletes the account (email, password and deletion need the current password).
 
 **Units:** tank volume is always stored in US gallons, as a decimal so litres survive the round trip. Wikipedia gives most species sizes in both units ("33 cm (13.0 in)"), so the page shows just the preferred half of each pair; sizes in any other format are shown as written.
 
@@ -265,7 +274,7 @@ The profile page also edits name, email and password (email and password changes
 
 ### Ideas for later preferences
 
-Time zone (for future maintenance logs), emailed water-change/maintenance reminders (needs a mailer and background jobs), a display name, default catalog sort, a confirm-before-"−" toggle, and deleting your account (the route exists and the cleanup rules already cascade, but there's no controller action; the [phone apps](#phone-apps) need it). Themes, a bio, grid vs list view and on-page reminders are now part of the [Redesign roadmap](#redesign-roadmap).
+Time zone (for future maintenance logs), emailed water-change/maintenance reminders (needs a mailer and background jobs), a display name, default catalog sort, and a confirm-before-"−" toggle. Themes, a bio, grid vs list view and on-page reminders are now part of the [Redesign roadmap](#redesign-roadmap).
 
 ## Data model
 
@@ -273,10 +282,11 @@ Time zone (for future maintenance logs), emailed water-change/maintenance remind
 User 1──* Aquarium *──* Species 1──* SpeciesAlias
                  ├── aquarium_species (aquarium_id, species_id, count)
                  └── planned_species (aquarium_id, species_id, count, note)
+User 1──* Favourite (favouritable: a Species, Aquarium or User)
 ```
 
 - A **Species** is an entry in the catalog, shared by everyone, not an individual animal or plant. It has a `category`: `fish`, `invertebrate`, `plant` or `amphibian`.
-- **Only a name is required.** A species needs a common name or a scientific name. Everything else (picture, size, remarks, water type) is optional, and pages show only the fields that are filled in. A missing or broken picture shows a placeholder image. A picture URL must be a well-formed http/https URL (protocol-relative `//...` is turned into https); it isn't fetched to check it, since there are no external requests at runtime.
+- **Only a name is required.** A species needs a common name or a scientific name. Everything else (picture, size, remarks, water type) is optional, and pages show only the fields that are filled in. A missing or broken picture shows a drawing of its category. A picture URL must be a well-formed http/https URL (protocol-relative `//...` is turned into https); it isn't fetched to check it, since there are no external requests at runtime.
 - A **SpeciesAlias** is another common name for a species. Wikipedia often gives several ("Black tetra, skirt tetra"); the first becomes `common_name` and the rest become aliases, so searching any of them finds the species.
 - A row in **aquarium_species** (model `AquariumSpecies`) says "this tank has *count* of this species". `count` can be 0: the species died out, but the tank keeps the entry so the owner remembers what to restock.
 - A row in **planned_species** says "the owner is considering *count* of this species". It's a separate table so that nothing about the living stock has to ask whether a row is real. Moving it to the stock adds its count to any entry already there.

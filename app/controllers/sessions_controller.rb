@@ -13,7 +13,7 @@ class SessionsController < ApplicationController
       flash[:notice] = "Login successful"
       redirect_to hotwire_native_app? ? me_path : aquariums_path
     else
-      flash.now[:alert] = "Login failed"
+      @login_failed = true
       render :new, status: :unprocessable_entity
     end
   end

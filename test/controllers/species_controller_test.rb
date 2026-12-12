@@ -88,14 +88,14 @@ class SpeciesControllerTest < ActionDispatch::IntegrationTest
     tank.aquarium_species.create!(species: custom, count: 1)
 
     get species_index_url, params: { q: "homebred" }
-    assert_equal ["Homebred guppy"], css_select("#species h5").map(&:text)
+    assert_equal ["Homebred guppy"], css_select("#species h2 a").map(&:text)
 
     delete logout_url
     sign_in_new_user(name: "stranger")
     get species_url(custom)
     assert_redirected_to species_index_url      # only in a private tank
     get species_index_url, params: { q: "homebred" }
-    assert_empty css_select("#species h5")
+    assert_empty css_select("#species h2 a")
     get search_species_url, params: { term: "homebred" }
     assert_empty response.parsed_body
 
@@ -117,10 +117,10 @@ class SpeciesControllerTest < ActionDispatch::IntegrationTest
 
   test "index filters by search, category and water" do
     get species_index_url, params: { q: "black", category: "fish" }
-    assert_equal ["Black tetra"], css_select("#species h5").map(&:text)
+    assert_equal ["Black tetra"], css_select("#species h2 a").map(&:text)
 
     get species_index_url, params: { water: "saltwater" }
-    assert_equal ["Black urchin"], css_select("#species h5").map(&:text)
+    assert_equal ["Black urchin"], css_select("#species h2 a").map(&:text)
   end
 
   test "search matches aliases" do

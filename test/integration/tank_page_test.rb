@@ -17,7 +17,7 @@ class TankPageTest < ActionDispatch::IntegrationTest
     assert_select "title", "Living room reef · Aquatanks"
 
     get aquariums_url
-    assert_select "#aquariums p", "Living room reef"
+    assert_select "#aquariums h2 a", "Living room reef"
   end
 
   test "a tank from before these existed still works" do

@@ -1,33 +1,40 @@
-<div class="flex justify-center mb-3"><%= avatar_tag @user, variant: :large, size: "w-24 h-24", class: "shadow" %></div>
-<h1 class="text-center underline underline-offset-4 text-3xl font-medium mb-4"><%=@user.name%>'s Aquariums</h1>
-
-<% if current_user == @user %>
-  <div class="text-center mb-4">
-    <%= link_to "Add New Aquarium", new_aquarium_path, {:class => "inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  "} %>
-  </div>
-  <% if hotwire_native_app? %>
-    <%# On the website these are in the nav %>
-    <div class="flex justify-center gap-8 mb-4">
-      <%= link_to "Profile", edit_user_path(@user), class: "underline" %>
-      <%= link_to "FAQ", faq_path, class: "underline" %>
-      <%= link_to "Logout", logout_path, data: { turbo_method: :delete }, class: "underline" %>
+<% own = current_user == @user %>
+<% heading = own ? "My tanks" : "#{@user.name}'s tanks" %>
+<% content_for :title, heading %>
+<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+  <div class="flex min-w-0 items-center gap-4 sm:gap-5">
+    <%= render "shared/user_avatar", user: @user, variant: :large, size: "h-16 w-16 text-2xl sm:h-20 sm:w-20" %>
+    <div class="min-w-0 space-y-1">
+      <h1 class="page-title break-words"><%= heading %></h1>
+      <p class="text-muted"><% if own %><%= @user.name %>, joined<% else %>Joined<% end %> <%= @user.created_at.strftime("%B %Y") %></p>
     </div>
+  </div>
+  <% if own && @page.total_count.positive? %>
+    <%= link_to new_aquarium_path, class: "btn btn-primary" do %><%= icon :plus, size: "h-4 w-4" %>New tank<% end %>
+  <% elsif can_favourite?(@user) %>
+    <%= render "favourites/button", record: @user, large: true %>
   <% end %>
-<% end %>
-
-<% if @page.total_count.zero? %>
-  <p class="text-center text-lg text-gray-500 dark:text-gray-400">
-    <%=@user.name%> doesn't have any aquariums yet. <% if current_user == @user %>
-      Click the button above to add one!
-    <% end %>
-  </p>
-<% elsif @page.total_pages > 1 %>
-  <%= render "shared/pagination", page: @page %>
-<% end %>
-
-<%# Fixed-width cards in centred rows, so a short last row sits in the middle; the max width allows 5 per row %>
-<div id="aquariums" class="flex flex-wrap justify-center gap-6 my-6 mx-auto max-w-[96rem]">
-  <%= render partial: "aquariums/card", collection: @user_aquariums, as: :aquarium %>
 </div>
+<% if @user.bio.present? %><p class="mt-4 max-w-prose break-words"><%= @user.bio %></p><% end %>
 
-<%= render "shared/pagination", page: @page if @page.total_pages > 1 %>
+<% if own && hotwire_native_app? %>
+  <%# On the website these are in the nav %>
+  <nav class="mt-5 flex flex-wrap gap-2" aria-label="Your account">
+    <%= link_to favourites_path, class: "btn btn-secondary btn-sm" do %><%= icon :starfish, size: "h-4 w-4" %>Favourites<% end %>
+    <%= link_to edit_user_path(@user), class: "btn btn-secondary btn-sm" do %><%= icon :user, size: "h-4 w-4" %>Profile<% end %>
+    <%= link_to faq_path, class: "btn btn-secondary btn-sm" do %><%= icon :info, size: "h-4 w-4" %>FAQ<% end %>
+    <%= link_to logout_path, class: "btn btn-secondary btn-sm", data: { turbo_method: :delete } do %><%= icon :log_out, size: "h-4 w-4" %>Log out<% end %>
+  </nav>
+<% end %>
+
+<% if @page.total_count.positive? %>
+  <div id="aquariums" class="tank-grid mt-6"><%= render partial: "aquariums/card", collection: @user_aquariums, as: :aquarium, locals: { owner: false } %></div>
+  <%= render "shared/pagination", page: @page if @page.total_pages > 1 %>
+<% elsif own %>
+  <div class="mt-6"><%= render "aquariums/first_tank" %></div>
+<% else %>
+  <div class="empty mt-6">
+    <%= icon :droplet, size: "h-8 w-8", class: "text-primary" %>
+    <h2 class="section-title">No public tanks yet</h2>
+  </div>
+<% end %>

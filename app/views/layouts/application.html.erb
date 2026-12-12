@@ -1,23 +1,15 @@
 <!DOCTYPE html>
-<%# Theme preference: Tailwind's dark: classes apply when <html> has class "dark" %>
 <html class="sm:scroll-smooth <%= 'dark' if preferences.theme == 'dark' %>">
   <head>
     <%= render "layouts/head" %>
   </head>
-
-  <body class="min-h-screen bg-cyan-100 dark:bg-cyan-900 dark:text-cyan-100 <%= body_tab_bar_space %>">
-    <%# The phone apps have their own title bar and tabs %>
+  <body class="min-h-screen bg-page text-ink antialiased <%= body_tab_bar_space %>">
     <%= render "shared/top_bar", user: current_user, active: nav_section unless hotwire_native_app? %>
-    <div class="container mx-auto px-4 pt-4 dark:text-cyan-100">
-    <% flash.each do |type, message| %>
-      <% if type == "alert" %>
-        <p class="max-w-sm mx-auto my-4 rounded-lg bg-red-200 p-3 text-red-900 text-center shadow dark:bg-red-900 dark:text-red-100"><%= message %></p>
-      <% else %>
-        <p class="max-w-sm mx-auto my-4 rounded-lg bg-teal-200 p-3 text-navy-500 text-center shadow dark:bg-neutral-700"><%= message %></p>
-      <% end %>
-    <% end %>
-    <%= yield %>
-    </div>
+    <%= render "shared/toasts" %>
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <%= yield %>
+    </main>
     <%= render "shared/site_footer" %>
+    <%= render "shared/confirm_dialog" %>
   </body>
 </html>

@@ -1,6 +1,11 @@
 Rails.application.routes.draw do
   # "species" is uncountable, so the list page's helper is species_index_path
-  resources :species
+  resources :species do
+    member do
+      get 'add'
+      post 'add', action: :add_to_tank
+    end
+  end
   resources :users, except: [:new] do
     get 'avatar/:variant', action: :avatar, on: :member, as: :avatar
   end
@@ -26,6 +31,10 @@ Rails.application.routes.draw do
     end
   end
 
+
+  resources :favourites, only: %i[ index create ]
+  # By what's starred rather than the favourite's own id, like create
+  delete 'favourites', to: 'favourites#destroy'
 
   root to: "pages#home"
   get '/faq', to: "pages#faq"

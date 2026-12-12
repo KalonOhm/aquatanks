@@ -9,7 +9,7 @@ class StockTest < ApplicationSystemTestCase
     visit login_url
     fill_in "Email", with: user.email
     fill_in "Password", with: "secret123"
-    click_button "Login"
+    click_button "Log in"
     assert_text "Login successful"
   end
 

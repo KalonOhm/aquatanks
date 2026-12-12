@@ -1,0 +1,26 @@
+<%# One species to browse: a row on phones, a picture card from sm up. The whole card opens its page %>
+<article class="card group relative flex overflow-hidden hover:border-control sm:flex-col">
+  <div class="relative w-28 flex-none bg-sunken sm:aspect-[4/3] sm:w-full">
+    <%= species_image_tag species, width: 250, loading: "lazy", alt: "", class: "absolute inset-0 h-full w-full object-cover" %>
+  </div>
+  <div class="flex min-w-0 flex-1 flex-col gap-0.5 p-3 sm:p-4">
+    <h2 class="break-words font-medium leading-snug group-hover:text-primary <%= 'scientific' if scientific_first?(species) %>">
+      <%= link_to species_name(species), species, class: "row-link rounded after:absolute after:inset-0" %>
+    </h2>
+    <% if (other_name = species_other_name(species)) %>
+      <p class="break-words text-sm text-muted <%= 'scientific' unless scientific_first?(species) %>"><%= other_name %></p>
+    <% end %>
+    <div class="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-sm text-muted">
+      <%= water_badge species.preferred_water %>
+      <% unless species.official? %><span class="badge">Custom</span><% end %>
+      <% if species.adult_length_cm %><span><%= length_text(species.adult_length_cm) %></span><% end %>
+    </div>
+  </div>
+  <% if logged_in? %>
+    <div class="z-10 flex flex-none flex-col items-center justify-center gap-1.5 p-2 sm:absolute sm:right-0 sm:top-0 sm:flex-row">
+      <%= render "favourites/button", record: species if can_favourite?(species) %>
+      <%= link_to add_species_path(species, return_to: request.fullpath), class: "btn btn-secondary btn-icon btn-sm rounded-full",
+            aria: { label: "Add #{species_name(species)} to a tank" }, data: add_sheet_data do %><%= icon :plus, size: "h-4 w-4" %><% end %>
+    </div>
+  <% end %>
+</article>

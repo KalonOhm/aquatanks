@@ -5,13 +5,10 @@ class AquariumsController < ApplicationController
   before_action :require_owner, only: %i[ edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
   before_action :load_stock, only: %i[ show stock photos ]
 
-  # All Tanks hasn't been redesigned yet
-  layout "redesign", except: :index
-
   # GET /aquariums or /aquariums.json
   # Public tanks, plus the viewer's own private ones
   def index
-    @aquariums = paginate(Aquarium.visible_to(helpers.current_user).includes(:user).order(created_at: :desc))
+    @aquariums = paginate(Aquarium.visible_to(helpers.current_user).for_cards.order(created_at: :desc))
   end
 
   # GET /aquariums/1 — the tank page's Overview tab
@@ -122,22 +119,14 @@ class AquariumsController < ApplicationController
 
   # Adds params[:count] of a species (the add form), or 1 when no count is sent (the + button).
   # list=plan adds to the tank's plan instead of its stock.
-  # If that species is already on that list, its existing entry's count goes up instead of
-  # creating a duplicate entry.
   def add_species
     # The official catalog or the owner's own custom species, never someone else's
     @species = Species.available_to(@aquarium.user).find(params[:species_id])
     count = (params[:count] || 1).to_i
-    if count < 1
-      return redirect_to stock_aquarium_path(@aquarium), alert: "You can only add 1 or more."
-    end
-
     planning = params[:list] == "plan"
-    entry = (planning ? @aquarium.planned_species : @aquarium.aquarium_species).find_or_initialize_by(species: @species)
-    # (a new planned entry starts at 1, the column's default, so only a saved one counts)
-    entry.count = (entry.persisted? ? entry.count.to_i : 0) + count
+    entry = @aquarium.add_species(@species, count:, plan: planning)
 
-    if entry.save
+    if entry.errors.empty?
       redirect_to stock_aquarium_path(@aquarium), notice: "Added #{count} #{@species.common_name}#{' to the plan' if planning}."
     else
       redirect_to stock_aquarium_path(@aquarium), alert: entry.errors.full_messages.to_sentence

@@ -16,6 +16,9 @@
         <%= water_badge @aquarium.species_water %>
         <% unless @aquarium.public? %><span class="badge"><%= icon :lock, size: "h-3 w-3" %>Private</span><% end %>
         <% if (date = setup_date(@aquarium)) %><span><%= date %></span><% end %>
+        <%# Someone who can star it sees the total on the button %>
+        <% stars = can_favourite?(@aquarium) ? 0 : @aquarium.favourited_by.count %>
+        <% if stars.positive? %><span class="flex items-center gap-1"><%= icon :starfish, filled: true, size: "h-4 w-4", class: "text-favourite" %><%= pluralize(stars, "favourite") %></span><% end %>
       </div>
     </div>
     <% if owner %>
@@ -26,10 +29,12 @@
           <div class="menu-panel">
             <%= button_to aquarium_path(@aquarium), method: :delete, class: "menu-item menu-item-danger",
                   form: { data: { turbo_confirm: "Delete this tank, its stock list and its photos? This can't be undone." } },
-                  data: { confirm_label: "Delete tank", action: "menu-dropdown#close" } do %><%= icon :trash %>Delete tank<% end %>
+                  data: { confirm_label: "Delete tank", confirm_type: "delete", action: "menu-dropdown#close" } do %><%= icon :trash %>Delete tank<% end %>
           </div>
         <% end %>
       </div>
+    <% elsif can_favourite?(@aquarium) %>
+      <%= render "favourites/button", record: @aquarium, large: true %>
     <% end %>
   </div>
 

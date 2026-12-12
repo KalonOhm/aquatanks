@@ -1,4 +1,6 @@
 class Species < ApplicationRecord
+  include Favouritable
+
   CATEGORIES = %w[fish invertebrate plant amphibian].freeze
   WATER_TYPES = %w[freshwater brackish_water saltwater].freeze
 
@@ -81,6 +83,31 @@ class Species < ApplicationRecord
     SQL
   end
   private_class_method :name_matches, :name_condition
+
+  # Species that suit at least one of these tanks and won't outgrow it: the same rules as
+  # Aquarium#suits? and #outgrown_by?, in SQL. Tanks without a water type are left out.
+  def self.fitting(aquariums)
+    fits = aquariums.select(&:species_water).map do |tank|
+      right_water = unscoped.where(preferred_water: [nil, "", tank.species_water])
+      next right_water unless tank.size&.positive?
+
+      right_water.where(<<~SQL, gallons: tank.size, longest: tank.longest_fish_cm)
+        category NOT IN ('fish', 'amphibian')
+        OR CASE WHEN min_tank_gallons IS NULL
+                THEN adult_length_cm IS NULL OR adult_length_cm <= :longest
+                ELSE min_tank_gallons <= :gallons END
+      SQL
+    end
+    fits.empty? ? none : where(id: fits.reduce(:or).select(:id))
+  end
+
+  # Catalog species living alongside this one in at least two public tanks, most often first
+  def often_kept_with
+    tanks = AquariumSpecies.living.joins(:aquarium).where(species_id: id, aquariums: { public: true }).select(:aquarium_id)
+    self.class.official.where.not(id: id)
+      .joins(:aquarium_species).merge(AquariumSpecies.living).where(aquarium_species: { aquarium_id: tanks })
+      .group(:id).having("COUNT(*) >= 2").order(Arel.sql("COUNT(*) DESC"), :common_name)
+  end
 
   def official?
     user_id.nil?

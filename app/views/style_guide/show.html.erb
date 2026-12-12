@@ -75,7 +75,7 @@
       <% end %>
       <%# A GET back to this page, so confirming is harmless %>
       <%= form_with url: style_guide_path, method: :get, data: { turbo_confirm: "Delete this tank, its stock list and its photos? This can't be undone." } do %>
-        <button class="btn btn-secondary" data-confirm-label="Delete tank">Try the confirm box</button>
+        <button class="btn btn-secondary" data-confirm-label="Delete tank" data-confirm-type="delete">Try the confirm box</button>
       <% end %>
     </div>
   <% end %>
@@ -120,6 +120,10 @@
           </div>
         </div>
       </div>
+      <div class="space-y-2">
+        <label class="choice"><input type="radio" name="sg-tank" checked><span><span class="block font-medium">Blackwater corner</span><span class="block text-sm">Stocking 58% → 66%</span></span></label>
+        <label class="choice"><input type="radio" name="sg-tank"><span><span class="block font-medium">Nano shrimp cube</span><span class="block text-sm">Stocking 90% → 112%</span></span></label>
+      </div>
       <div class="dropzone" data-controller="dropzone" data-action="dragover->dropzone#over dragleave->dropzone#leave drop->dropzone#leave">
         <%= icon :upload, size: "h-6 w-6", class: "text-primary" %>
         <p class="font-medium text-ink" data-dropzone-target="label">Choose photos or drop them here</p>
@@ -130,6 +134,12 @@
   <% end %>
 
   <% section.("display", "Display", "Long lists use rows. Only things you browse get cards.") do %>
+    <nav class="chips" aria-label="Filters">
+      <a href="#display" class="chip" aria-current="true"><%= icon :fish, size: "h-4 w-4" %>Fish<%= icon :x, size: "h-3.5 w-3.5" %></a>
+      <a href="#display" class="chip"><%= icon :snail, size: "h-4 w-4" %>Invertebrates</a>
+      <a href="#display" class="chip"><%= icon :plant, size: "h-4 w-4" %>Plants</a>
+      <a href="#display" class="chip"><%= icon :frog, size: "h-4 w-4" %>Amphibians</a>
+    </nav>
     <div class="flex flex-wrap items-center gap-2">
       <%= water_badge "freshwater" %><%= water_badge "brackish_water" %><%= water_badge "saltwater" %>
       <span class="badge"><%= icon :lock, size: "h-3 w-3" %>Private</span>

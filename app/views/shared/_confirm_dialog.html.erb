@@ -1,8 +1,14 @@
 <%# Replaces the browser's box for data-turbo-confirm on any page that renders this.
-    data-confirm-label on the button names the action ("Delete tank"); see confirm_dialog_controller.js %>
+    data-confirm-label on the button names the action ("Delete tank"), and data-confirm-type is a
+    word to type first, for what can't be undone. See confirm_dialog_controller.js %>
 <dialog class="dialog" data-controller="confirm-dialog" aria-labelledby="confirm-dialog-message">
   <form method="dialog" class="space-y-6">
     <p id="confirm-dialog-message" class="text-base" data-confirm-dialog-target="message"></p>
+    <div class="field" data-confirm-dialog-target="typing" hidden>
+      <label class="label" for="confirm-dialog-word">Type <strong data-confirm-dialog-target="word"></strong> to confirm</label>
+      <input class="input" id="confirm-dialog-word" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+        data-confirm-dialog-target="input" data-action="confirm-dialog#check keydown.enter->confirm-dialog#enter">
+    </div>
     <div class="flex flex-wrap justify-end gap-3">
       <button class="btn btn-secondary" value="cancel" autofocus>Cancel</button>
       <button class="btn btn-danger" value="confirm" data-confirm-dialog-target="confirm">Confirm</button>

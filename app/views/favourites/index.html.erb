@@ -1,0 +1,46 @@
+<% content_for :title, "Favourites" %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
+<h1 class="page-title">Favourites</h1>
+
+<nav class="tabs mt-4" aria-label="Favourites">
+  <% @counts.each do |tab, count| %>
+    <%= link_to favourites_path(show: (tab unless tab == "species")), class: "tab", aria: { current: ("page" if tab == @tab) },
+          data: (hotwire_native_app? ? { turbo_action: "replace" } : {}) do %><%= tab.capitalize %><span class="badge"><%= count %></span><% end %>
+  <% end %>
+</nav>
+
+<% if @favourites.empty? %>
+  <% title, text, label, path = {
+    "species" => ["No favourite species yet", "Tap the starfish on a species to keep it here, such as ones you'd like to keep one day.", "Browse species", species_index_path],
+    "tanks" => ["No favourite tanks yet", "Tap the starfish on someone's tank to find it again here.", "Browse tanks", aquariums_path],
+    "people" => ["No favourite people yet", "Tap the starfish on someone's page to find their tanks again here.", "Browse tanks", aquariums_path],
+  }[@tab] %>
+  <div class="empty mt-6">
+    <%= icon :starfish, size: "h-8 w-8", class: "text-favourite" %>
+    <h2 class="section-title"><%= title %></h2>
+    <p class="max-w-sm text-sm"><%= text %></p>
+    <%= link_to label, path, class: "btn btn-primary" %>
+  </div>
+<% else %>
+  <% if @tab == "species" %>
+    <div id="favourites" class="species-grid mt-6"><%= render partial: "species/card", collection: @favourites, as: :species %></div>
+  <% elsif @tab == "tanks" %>
+    <div id="favourites" class="tank-grid mt-6"><%= render partial: "aquariums/card", collection: @favourites, as: :aquarium %></div>
+  <% else %>
+    <div id="favourites" class="mt-6 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+      <% @favourites.each do |user| %>
+        <article class="card group relative flex items-center gap-4 p-4 hover:border-control">
+          <%= render "shared/user_avatar", user: user, variant: :large, size: "h-14 w-14 text-xl" %>
+          <div class="min-w-0 flex-1">
+            <h2 class="truncate font-medium group-hover:text-primary"><%= link_to user.name, user, class: "row-link rounded after:absolute after:inset-0" %></h2>
+            <p class="text-sm text-muted"><%= pluralize(@tank_counts[user.id].to_i, "public tank") %></p>
+          </div>
+          <div class="relative z-10"><%= render "favourites/button", record: user %></div>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+  <%= render "shared/pagination", page: @page if @page.total_pages > 1 %>
+<% end %>
+
+<%= render "shared/add_sheet" if @tab == "species" %>

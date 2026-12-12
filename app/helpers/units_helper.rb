@@ -12,9 +12,11 @@ module UnitsHelper
     preferences.metric? ? "#{volume} L" : pluralize(volume, "gallon")
   end
 
-  # Centimetres as "16 in" or "41 cm"
+  # Centimetres as "16 in" or "41 cm", with a decimal for small ones: "1.5 in"
   def length_text(centimetres)
-    preferences.metric? ? "#{centimetres.round} cm" : "#{(centimetres / Units::CM_PER_INCH).round} in"
+    length = preferences.metric? ? centimetres : centimetres / Units::CM_PER_INCH
+    length = length.round(length < 10 ? 1 : 0)
+    "#{length == length.to_i ? length.to_i : length.to_f} #{preferences.metric? ? 'cm' : 'in'}"
   end
 
   # Tank form label: "Tank Volume (litres)"

@@ -43,12 +43,17 @@ class Stocking
     capacity.present?
   end
 
-  def percent
-    parts.reject(&:planned).sum(&:percent).round
+  def percent = exact_percent.round
+  def percent_with_plan = exact_percent(with_plan: true).round
+
+  # Before rounding, for adding to
+  def exact_percent(with_plan: false)
+    parts.select { |part| with_plan || !part.planned }.sum(&:percent)
   end
 
-  def percent_with_plan
-    parts.sum(&:percent).round
+  # What one more of a species would add; nil when that can't be worked out
+  def percent_each(species)
+    self.class.load_of(species) / capacity * 100 if known? && (species.category == "plant" || species.adult_length_cm)
   end
 
   def band(percent = self.percent)

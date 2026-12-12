@@ -1,5 +1,62 @@
-<h1 class="text-center underline underline-offset-4 text-3xl font-medium mb-4">Welcome to Aquatanks!</h1>
-<div class="flex mx-auto -ml-36">
-  <img class="flex mx-auto" src="https://webstockreview.net/images/fishbowl-clipart-acquarium-15.png" alt="ClipArt of an empty aquarium" >
-</div>
+<% if logged_in? %>
+  <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+    <h1 class="page-title break-words">Hello, <%= current_user.name %></h1>
+    <% if @my_tanks.any? %>
+      <%= link_to new_aquarium_path, class: "btn btn-primary" do %><%= icon :plus, size: "h-4 w-4" %>New tank<% end %>
+    <% end %>
+  </div>
 
+  <section class="mt-6 space-y-4" id="my-tanks">
+    <% if @my_tanks.any? %>
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 class="section-title">Your tanks</h2>
+        <%= link_to "See all", me_path, class: "link text-sm", aria: { label: "See all your tanks" } %>
+      </div>
+      <div class="tank-grid"><%= render partial: "aquariums/card", collection: @my_tanks, as: :aquarium, locals: { owner: false } %></div>
+    <% else %>
+      <%= render "aquariums/first_tank" %>
+    <% end %>
+  </section>
+<% else %>
+  <section class="card relative overflow-hidden">
+    <div class="relative z-10 max-w-2xl space-y-5 px-5 pb-28 pt-8 sm:px-10 sm:pb-36 sm:pt-14">
+      <h1 class="font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">Know what's in your tank, and what fits next</h1>
+      <p class="max-w-prose text-lg text-muted">Record your aquariums, stock them from <%= number_with_delimiter(@species_counts.values.sum) %> species, and see how full each tank is before you buy another fish.</p>
+      <div class="flex flex-wrap gap-3">
+        <%= link_to "Create an account", sign_up_path, class: "btn btn-primary" %>
+        <%= link_to "Browse species", species_index_path, class: "btn btn-secondary" %>
+      </div>
+    </div>
+    <%= tank_placeholder "freshwater", wide: true, class: "absolute inset-x-0 bottom-0 h-24 !bg-transparent sm:h-32" %>
+  </section>
+<% end %>
+
+<section class="mt-10 space-y-4" id="browse">
+  <h2 class="section-title">Browse the catalog</h2>
+  <%= form_with url: species_index_path, method: :get, class: "relative flex max-w-2xl gap-2", role: "search" do |form| %>
+    <%= icon :search, size: "h-4 w-4", class: "pointer-events-none absolute left-3 top-3 text-muted" %>
+    <%= form.search_field :q, id: nil, class: "input pl-9", placeholder: "Any name, e.g. amazon sword", aria: { label: "Search the catalog" } %>
+    <%= form.submit "Search", name: nil, class: "btn btn-secondary" %>
+  <% end %>
+  <div class="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+    <% @category_faces.each do |category, species| %>
+      <%= link_to species_index_path(category:), class: "card row-link group block overflow-hidden hover:border-control" do %>
+        <%= species_image_tag species, width: 500, loading: "lazy", alt: "", class: "aspect-[4/3] w-full bg-sunken object-cover" %>
+        <div class="p-3 sm:p-4">
+          <h3 class="font-medium group-hover:text-primary"><%= SpeciesHelper::CATEGORY_HEADINGS[category] %></h3>
+          <p class="text-sm text-muted"><%= number_with_delimiter(@species_counts[category].to_i) %> species</p>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</section>
+
+<% if @public_tanks.any? %>
+  <section class="mt-10 space-y-4" id="public-tanks">
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 class="section-title"><%= logged_in? ? "Other people's tanks" : "Tanks people keep" %></h2>
+      <%= link_to "See all", aquariums_path, class: "link text-sm", aria: { label: "See all tanks" } %>
+    </div>
+    <div class="tank-grid"><%= render partial: "aquariums/card", collection: @public_tanks, as: :aquarium %></div>
+  </section>
+<% end %>

@@ -1,10 +1,21 @@
-<h1 class="text-center underline underline-offset-4 text-3xl font-medium mb-4">Aquariums</h1>
-
-<%= render "shared/pagination", page: @page %>
-
-<%# Fixed-width cards in centred rows, so a short last row sits in the middle; the max width allows 5 per row %>
-<div id="aquariums" class="flex flex-wrap justify-center gap-6 my-6 mx-auto max-w-[96rem]">
-  <%= render partial: "card", collection: @aquariums, as: :aquarium %>
+<% content_for :title, "Tanks" %>
+<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+  <div class="space-y-1">
+    <h1 class="page-title">Tanks</h1>
+    <p class="text-muted"><%= logged_in? ? "Public tanks, and all of your own." : "What people are keeping." %></p>
+  </div>
+  <% if logged_in? && @aquariums.any? %>
+    <%= link_to new_aquarium_path, class: "btn btn-primary" do %><%= icon :plus, size: "h-4 w-4" %>New tank<% end %>
+  <% end %>
 </div>
 
-<%= render "shared/pagination", page: @page if @page.total_pages > 1 %>
+<% if @aquariums.any? %>
+  <div id="aquariums" class="tank-grid mt-6"><%= render partial: "card", collection: @aquariums, as: :aquarium %></div>
+  <%= render "shared/pagination", page: @page %>
+<% else %>
+  <div class="empty mt-6">
+    <%= icon :droplet, size: "h-8 w-8", class: "text-primary" %>
+    <h2 class="section-title">No tanks yet</h2>
+    <%= link_to logged_in? ? "Add the first tank" : "Sign up to add the first", logged_in? ? new_aquarium_path : sign_up_path, class: "btn btn-primary" %>
+  </div>
+<% end %>

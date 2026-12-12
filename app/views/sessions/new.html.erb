@@ -11,5 +11,8 @@
     </button>
     
   <% end %>
+  <% if hotwire_native_app? %>
+    <p class="mt-4 text-sm">New here? <%= link_to "Sign up", sign_up_path, class: "underline" %></p>
+  <% end %>
 </div>
 

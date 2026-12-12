@@ -1,6 +1,6 @@
 class UsersController < ApplicationController
   before_action :is_signed_in?, only: [:new, :create]
-  before_action :require_user, only: [:edit, :update]
+  before_action :require_user, only: [:me, :edit, :update]
   before_action :set_self, only: [:edit, :update]
 
   # Changing these needs the current password
@@ -19,7 +19,7 @@ class UsersController < ApplicationController
       session[:user_id] = @user.id
       flash[:notice] = "Successfully created profile"
 
-      redirect_to root_path
+      redirect_to hotwire_native_app? ? me_path : root_path
     else
       render :new, status: :unprocessable_entity
     end
@@ -29,8 +29,16 @@ class UsersController < ApplicationController
   # A user's tanks; other people only see the public ones
     def show
       @user = User.find(params[:id])
-      @user_aquariums = paginate(@user.aquariums.visible_to(helpers.current_user).includes(:user).order(created_at: :desc))
+      load_aquariums
     end
+
+  # GET /me — your own page. Shown here rather than redirected to, so the phone
+  # apps can tell it from other people's pages by its address.
+  def me
+    @user = helpers.current_user
+    load_aquariums
+    render :show
+  end
 
   # GET /users/1/avatar/small — profile pictures are public, like user pages
   def avatar
@@ -61,6 +69,10 @@ class UsersController < ApplicationController
   end
 
   private
+    def load_aquariums
+      @user_aquariums = paginate(@user.aquariums.visible_to(helpers.current_user).includes(:user).order(created_at: :desc))
+    end
+
     # Only allow a list of trusted parameters through.
     def user_params
       params.require(:user).permit(:name, :email, :password)

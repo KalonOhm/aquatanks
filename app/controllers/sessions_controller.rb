@@ -11,7 +11,7 @@ class SessionsController < ApplicationController
     if user && user.authenticate(params[:password])
       session[:user_id] = user.id 
       flash[:notice] = "Login successful"
-      redirect_to aquariums_path
+      redirect_to hotwire_native_app? ? me_path : aquariums_path
     else
       flash.now[:alert] = "Login failed"
       render :new, status: :unprocessable_entity

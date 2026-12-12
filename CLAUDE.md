@@ -7,6 +7,7 @@ Aquatanks is a Rails 8.1 app where users sign up, create aquariums (tanks), and 
 - Ruby 4.0, Rails 8.1 (upgraded from 7.0 in Oct 2026; `config.load_defaults` is still 7.0), SQLite3 (`db/development.sqlite3`, gitignored)
 - Hotwire (Turbo + Stimulus) via importmap — no Node/bundler for JS
 - Tailwind **v3** via `tailwindcss-rails` 3.x, with `tailwindcss-ruby` pinned to `~> 3.4` (`config/tailwind.config.js`, `app/assets/stylesheets/application.tailwind.css`). Moving to v4 means migrating the config into CSS. `application.css` (Sprockets, no Sass) holds a few plain-CSS rules
+- Phone apps: **Hotwire Native**, native shells around these same pages. A first Android app is in [android/](android/) (see [Android app](#android-app)); iOS isn't started. `hotwire_native_app?` (from turbo-rails) tells a controller or view that the request came from one
 - Auth: hand-rolled sessions with `has_secure_password` (bcrypt) — no Devise
 - Tests: Minitest + Capybara/Selenium system tests (mostly scaffold-generated stubs)
 
@@ -24,6 +25,22 @@ bin/rails test:system    # browser tests (Selenium)
 Run `bin/dev` (not just `rails s`) so Tailwind classes added in views get compiled into `app/assets/builds/`.
 
 **Windows (PowerShell):** the `bin/` scripts have no extension, so Windows doesn't know to run them with Ruby. Prefix them with `ruby` (e.g. `ruby bin/rails db:seed`). `bin/dev` is a shell script and doesn't work in PowerShell; run `ruby bin/rails server` and `ruby bin/rails tailwindcss:watch` in two terminals instead. Ruby lives in `C:\Ruby40-x64` (RubyInstaller, with its compiler tools already installed).
+
+## Android app
+
+Kotlin, in [android/](android/). Three native tabs (Tanks, Species, Me), each showing a Rails page with its own back stack ([MainTabs.kt](android/app/src/main/kotlin/com/aquatanks/app/MainTabs.kt)). Start the Rails server and an emulator, then in PowerShell:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+cd android; .\gradlew.bat installDebug
+```
+
+Or open `android/` in Android Studio and press Run. The app loads `http://10.0.2.2:3000`, the emulator's address for this PC; use another server with `-PbaseUrl=...`.
+
+- [path-configuration.json](android/app/src/main/assets/json/path-configuration.json) decides by URL which pages open as modals (`/new`, `/edit`, `/sign-up`, a gallery photo) or replace the tab's first screen (`/me`, `/login`). A new form page outside those patterns needs a rule.
+- The layout leaves out the web nav in the app, so anything reachable only from the nav needs a link elsewhere. `users#show` shows Profile, FAQ and Logout there, and the login page a sign-up link.
+- Links must lead to HTML pages: a link straight to an image shows "Error loading page". That's why gallery photos have their own page (`aquariums#show_gallery_photo`) in the app.
+- `GET /me` is the signed-in user's own page at a fixed address, for the Me tab.
 
 ## Domain model
 
@@ -53,9 +70,9 @@ Species pictures go through `species_image_tag` ([app/helpers/species_helper.rb]
 - **Privacy:** `AquariumsController#require_visible` redirects anyone but the owner away from a private tank; lists use `Aquarium.visible_to`.
 - **Theme:** Tailwind uses `darkMode: 'class'`. The layout puts the theme in `<meta name="aquatanks-theme">`, and an inline head script sets `dark` on `<html>` from it on load and after every `turbo:render` (Turbo keeps `<html>`). Don't switch to a `data-turbo-track="reload"` approach: the extra reload eats flash messages.
 - The tank page's add box is a Stimulus controller, [species_search_controller.js](app/javascript/controllers/species_search_controller.js); it builds result rows with `textContent`, so keep it that way rather than `innerHTML`. `AquariumsController#show` builds `@stock_by_category` for the grouped stocked list.
-- `current_user` / `logged_in?` live in `ApplicationHelper` (session `:user_id`); controllers reach them via `helpers.current_user`.
+- `current_user` / `logged_in?` live in `ApplicationHelper` (session `:user_id`); controllers reach them via `helpers.current_user`. In the Hotwire Native apps the session cookie lasts 30 days from the last visit (`keep_native_app_signed_in`); on the website it ends with the browser session.
 - `ApplicationController` defines `require_user` (redirect guests to login) and `is_signed_in?` (redirect logged-in users away from login/sign-up). `AquariumsController` uses `require_user` for new/create and its own `require_owner` for edit/update/destroy/add_species/remove_species.
-- Nav (desktop + mobile hamburger) is [app/views/shared/_nav.html.erb](app/views/shared/_nav.html.erb); the hamburger toggle is vanilla JS in [app/javascript/application.js](app/javascript/application.js) (bound on `DOMContentLoaded`, not a Stimulus controller).
+- Nav (desktop + mobile hamburger) is [app/views/shared/_nav.html.erb](app/views/shared/_nav.html.erb); the hamburger toggle is a Stimulus controller, [menu_controller.js](app/javascript/controllers/menu_controller.js). Put page JavaScript in Stimulus controllers, not `DOMContentLoaded` listeners: Turbo swaps the body without a page load, so those stop working after the first link.
 - "My Tanks" is `users#show`, which lists that user's aquariums (only the public ones to other people). "Profile" is `users#edit`: you can only edit yourself, and changing email or password needs the current password.
 
 ## Seeding

@@ -14,8 +14,9 @@
       <div class="flex flex-wrap justify-center gap-4 mx-auto max-w-[96rem]">
         <% photos.each do |photo| %>
           <figure class="w-60 rounded-lg bg-white p-2 shadow dark:bg-neutral-700">
-            <%# The thumbnail opens the whole (uncropped) picture %>
-            <%= link_to gallery_photo_aquarium_path(aquarium, photo.id, :full), target: "_blank", rel: "noopener" do %>
+            <%# The thumbnail opens the whole (uncropped) picture: in a new tab, or on its own page in the phone apps %>
+            <% full = hotwire_native_app? ? [show_gallery_photo_aquarium_path(aquarium, photo.id), {}] : [gallery_photo_aquarium_path(aquarium, photo.id, :full), { target: "_blank", rel: "noopener" }] %>
+            <%= link_to(*full) do %>
               <%= image_tag gallery_photo_aquarium_path(aquarium, photo.id, :thumb),
                     alt: "Photo of #{aquarium.user.name}'s aquarium", loading: "lazy",
                     class: "w-full aspect-[4/3] object-cover rounded" %>

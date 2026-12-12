@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       get 'photo/:variant', action: :photo, as: :photo
       # The tank's gallery: view one photo, upload more, delete one, or make one the main photo
       get 'gallery/:photo_id/:variant', action: :gallery_photo, as: :gallery_photo
+      get 'gallery/:photo_id', action: :show_gallery_photo, as: :show_gallery_photo
       post 'gallery', action: :add_gallery_photos, as: :gallery_photos
       delete 'gallery/:photo_id', action: :remove_gallery_photo, as: :remove_gallery_photo
       patch 'gallery/:photo_id/feature', action: :feature_gallery_photo, as: :feature_gallery_photo
@@ -25,6 +26,8 @@ Rails.application.routes.draw do
   post '/login', to: "sessions#create"
   delete '/logout', to: "sessions#destroy"
   get '/sign-up', to: "users#new"
+  # The signed-in user's own page, at an address that's the same for everyone (a phone app tab)
+  get '/me', to: "users#me"
 
   get 'search_species', to: 'species#search'
 

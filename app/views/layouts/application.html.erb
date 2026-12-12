@@ -32,7 +32,8 @@
   </head>
 
   <body class="min-h-screen bg-cyan-100 dark:bg-cyan-900 dark:text-cyan-100" >
-    <%= render "shared/nav" %>
+    <%# The phone apps have their own title bar and tabs %>
+    <%= render "shared/nav" unless hotwire_native_app? %>
     <div class="container mx-auto px-4 dark:text-cyan-100">
     <% flash.each do |type, message| %>
       <% if type == "alert" %>

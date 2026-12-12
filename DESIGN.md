@@ -24,6 +24,30 @@ Possible next steps that follow naturally from the data, but aren't committed to
 - Work out the tank's live-plants flag from the plants stocked in it.
 - Scrape the brackish invertebrate and plant lists (see Sources below). They have no tables (checked Nov 2026), so this would need a separate bullet-list parser rather than new `SpeciesScraper::PAGES` entries.
 
+## Phone apps
+
+Decided in Dec 2026: the App Store and Google Play apps will be **Hotwire Native** shells around this Rails app, so each screen is built once for web, iOS and Android. Settled after trying the Android test app on a real phone (a Pixel 11 Pro XL). Expo (React Native) with Rails as its API was the alternative: better for offline logging, but it meant rebuilding every screen.
+
+1. **Android test app:** built in Dec 2026, in `android/`. Login, native tabs, tank pages, species search, and photos from the camera or library work in the emulator, and it runs on a real phone over USB.
+2. **Next:** the same for **iOS**, which needs Xcode on a Mac.
+3. The redesign, with its phone tab bar drawn natively in the apps.
+
+Known rough edges in the test app:
+
+- The title bar says "Aquatanks" on every screen, because every page has the same `<title>`, and its colours are Android's defaults rather than the site's.
+- The "Login successful" message doesn't show: the app loads `/me` twice after login, and the first load uses it up.
+
+Logins last 30 days from the last visit in the apps.
+
+**Needed before a store release:**
+
+- Deleting your account inside the app (Apple requires it). `User` deletes cascade, but `UsersController` has no `destroy` action yet.
+- Reporting content, blocking users and filtering what's posted (Apple requires all three where users share content).
+- Native features beyond the web pages, such as a tab bar, camera upload and push reminders: Apple rejects apps that are just a repackaged website. Push needs background jobs.
+- Password reset (needs a mailer), and raising the 20-character limit on emails.
+- Production hosting with HTTPS, and persistent, backed-up storage for SQLite and photos.
+- Google Play: a new personal account needs 12 testers for 14 days in a row first.
+
 ## Redesign roadmap
 
 Planned in Dec 2026; nothing here is built yet. The site grew page by page, so pages share no structure: every page is a centred, underlined title over one narrow card or a grid of cards, one tiny teal button style does every job, and the nav and content use different widths. The redesign gives the site a small design system first, then rebuilds each page on it, adding the features below as their pages come up.
@@ -230,7 +254,7 @@ The profile page also edits name, email and password (email and password changes
 
 ### Ideas for later preferences
 
-Time zone (for future maintenance logs), emailed water-change/maintenance reminders (needs a mailer and background jobs), a display name, default catalog sort, a confirm-before-"−" toggle, and deleting your account (the route exists and the cleanup rules already cascade). Themes, a bio, grid vs list view and on-page reminders are now part of the [Redesign roadmap](#redesign-roadmap).
+Time zone (for future maintenance logs), emailed water-change/maintenance reminders (needs a mailer and background jobs), a display name, default catalog sort, a confirm-before-"−" toggle, and deleting your account (the route exists and the cleanup rules already cascade, but there's no controller action; the [phone apps](#phone-apps) need it). Themes, a bio, grid vs list view and on-page reminders are now part of the [Redesign roadmap](#redesign-roadmap).
 
 ## Data model
 

@@ -1,7 +1,7 @@
 class AquariumsController < ApplicationController
   before_action :require_user, only: %i[ new create ]
-  before_action :set_aquarium, only: %i[ show photo gallery_photo edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
-  before_action :require_visible, only: %i[ show photo gallery_photo edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
+  before_action :set_aquarium, only: %i[ show photo gallery_photo show_gallery_photo edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
+  before_action :require_visible, only: %i[ show photo gallery_photo show_gallery_photo edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
   before_action :require_owner, only: %i[ edit update destroy add_species remove_species add_gallery_photos remove_gallery_photo feature_gallery_photo ]
 
   # GET /aquariums or /aquariums.json
@@ -30,6 +30,12 @@ class AquariumsController < ApplicationController
   # GET /aquariums/1/gallery/5/thumb — one gallery photo (5 is its attachment id)
   def gallery_photo
     send_photo gallery_attachment, params[:variant], Aquarium.gallery_photos_variants, public: @aquarium.public?
+  end
+
+  # GET /aquariums/1/gallery/5 — a page showing the whole photo. The phone apps open
+  # this, because they can only show pages, not a bare image like gallery_photo's.
+  def show_gallery_photo
+    @photo = gallery_attachment
   end
 
   # POST /aquariums/1/gallery — adds the uploaded photos (photos[]) to the gallery

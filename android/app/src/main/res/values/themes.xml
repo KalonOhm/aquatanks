@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="teal">#0F766E</color>
+    <color name="white">#FFFFFF</color>
+
+    <!-- The website's teal, until the redesign picks the app's colours -->
+    <style name="Theme.Aquatanks" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/teal</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
+</resources>

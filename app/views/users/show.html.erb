@@ -5,6 +5,14 @@
   <div class="text-center mb-4">
     <%= link_to "Add New Aquarium", new_aquarium_path, {:class => "inline-block rounded bg-teal-700 dark:bg-teal-500 px-3 pt-2 pb-1.5 mt-1.5 self-end  "} %>
   </div>
+  <% if hotwire_native_app? %>
+    <%# On the website these are in the nav %>
+    <div class="flex justify-center gap-8 mb-4">
+      <%= link_to "Profile", edit_user_path(@user), class: "underline" %>
+      <%= link_to "FAQ", faq_path, class: "underline" %>
+      <%= link_to "Logout", logout_path, data: { turbo_method: :delete }, class: "underline" %>
+    </div>
+  <% end %>
 <% end %>
 
 <% if @page.total_count.zero? %>
